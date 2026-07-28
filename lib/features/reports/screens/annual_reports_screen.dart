@@ -63,6 +63,7 @@ class _AnnualReportsScreenState extends ConsumerState<AnnualReportsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'annual_reports_fab',
         onPressed: _openCreateDialog,
         tooltip: 'Ajouter un rapport',
         child: const Icon(Icons.add),

@@ -350,8 +350,11 @@ class _PartnerCollectionFormsAdminScreenState
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                 Icon(_getStatusIcon(status), size: 12, color: statusColor),
                                 const SizedBox(width: 4),
-                                Text(_getStatusLabel(status),
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
+                                Expanded(
+                                  child: Text(_getStatusLabel(status),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor),
+                                      overflow: TextOverflow.ellipsis),
+                                ),
                               ]),
                             ),
                           ),

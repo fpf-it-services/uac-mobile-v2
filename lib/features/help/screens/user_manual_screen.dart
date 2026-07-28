@@ -94,6 +94,32 @@ const _allSections = <ManualSection>[
         ],
         estimatedTime: '2 minutes',
       ),
+      UserGuide(
+        title: 'Paramètres de l\'application',
+        description: 'Thème, mises à jour, notifications et assistance',
+        steps: [
+          'Sur mobile : aller dans l\'onglet "Profil" > "Paramètres"',
+          'Sur desktop : cliquer sur "Paramètres" dans la barre latérale (section AUTRES)',
+          'Choisir le thème : Clair, Sombre ou Automatique (suit le thème système)',
+          'Vérifier la version de l\'application et les mises à jour disponibles',
+          'Partager ou copier le lien de téléchargement de l\'application',
+          'Contacter le support ou accéder au site de l\'UAC',
+        ],
+        estimatedTime: '2 minutes',
+        tips: ['Le thème "Auto" suit automatiquement le mode jour/nuit de votre appareil'],
+      ),
+      UserGuide(
+        title: 'Préférences de notifications',
+        description: 'Configurer les types de notifications reçues',
+        steps: [
+          'Sur mobile : aller dans "Profil" > section "Notifications"',
+          'Sur desktop : cliquer sur "Notifications" dans la sidebar gauche du Profil',
+          'Appuyer sur "Gérer les préférences"',
+          'Activer ou désactiver chaque catégorie d\'alerte selon vos besoins',
+          'Les modifications sont enregistrées automatiquement',
+        ],
+        estimatedTime: '2 minutes',
+      ),
     ],
   ),
 
@@ -105,6 +131,9 @@ const _allSections = <ManualSection>[
     roles: [
       'charge_cooperation_national',
       'charge_cooperation_international',
+      'charge_cooperation_entite',
+      'admin_national',
+      'admin_international',
       'admin',
       'super_admin',
     ],
@@ -170,6 +199,7 @@ const _allSections = <ManualSection>[
     color: Color(0xFF92400E),
     roles: [
       'charge_cooperation_international',
+      'charge_cooperation_entite',
       'porteur_projets',
       'admin',
       'super_admin',
@@ -208,6 +238,9 @@ const _allSections = <ManualSection>[
     roles: [
       'charge_cooperation_national',
       'charge_cooperation_international',
+      'charge_cooperation_entite',
+      'admin_national',
+      'admin_international',
       'admin',
       'super_admin',
     ],
@@ -298,7 +331,15 @@ const _allSections = <ManualSection>[
     title: 'Administration',
     icon: Icons.admin_panel_settings,
     color: AppColors.error,
-    roles: ['admin', 'super_admin'],
+    roles: [
+      'charge_cooperation_national',
+      'charge_cooperation_international',
+      'charge_cooperation_entite',
+      'admin_national',
+      'admin_international',
+      'admin',
+      'super_admin',
+    ],
     guides: [
       UserGuide(
         title: 'Gestion des utilisateurs',
@@ -407,6 +448,69 @@ const _allSections = <ManualSection>[
     ],
   ),
 
+  // ── Chargé Entité ────────────────────────────────────────────────────────
+  ManualSection(
+    title: 'Chargé Entité',
+    icon: Icons.account_balance,
+    color: Color(0xFF0369A1),
+    roles: ['charge_cooperation_entite'],
+    guides: [
+      UserGuide(
+        title: 'Portée d\'accès du Chargé Entité',
+        description: 'Comprendre le périmètre d\'action du Chargé Coopération Entité',
+        steps: [
+          'Le Chargé Entité gère uniquement les données liées à son entité (ex. FAST, FLASH, etc.)',
+          'Il voit les partenariats internationaux de son entité uniquement',
+          'Il suit les projets rattachés à son entité',
+          'Il a accès à la bibliothèque des accords (lecture)',
+          'Il peut gérer les Modèles d\'accords (lecture et consultation)',
+          'Il n\'a pas accès aux Success Stories, Témoignages, ni aux entités',
+          'Il ne peut pas créer de nouveaux Modèles d\'accords',
+        ],
+        estimatedTime: '5 minutes',
+        tips: [
+          'Tout ce que vous voyez est automatiquement filtré pour votre entité',
+          'Contactez un Admin International pour les actions hors de votre périmètre',
+        ],
+      ),
+      UserGuide(
+        title: 'Suivre les projets de son entité',
+        description: 'Consulter et gérer les projets rattachés à l\'entité',
+        steps: [
+          'Aller dans l\'onglet "Projets"',
+          'Tous les projets affichés appartiennent à votre entité',
+          'Appuyer sur un projet pour voir ses activités, commentaires et documents',
+          'Consulter le taux d\'avancement de chaque activité',
+          'Les commentaires sur les activités sont visibles en développant l\'activité',
+        ],
+        estimatedTime: '5 minutes',
+      ),
+      UserGuide(
+        title: 'Gestion des utilisateurs de l\'entité',
+        description: 'Consulter les comptes liés à l\'entité',
+        steps: [
+          'Aller dans la section "Administration" > "Utilisateurs"',
+          'La liste affiche les utilisateurs de votre entité',
+          'Vous pouvez consulter les profils et statuts',
+          'Pour créer ou modifier des rôles d\'administration, contacter le Super Admin',
+        ],
+        estimatedTime: '4 minutes',
+      ),
+      UserGuide(
+        title: 'Tableau de bord et analytiques',
+        description: 'Interpréter les indicateurs de l\'entité',
+        steps: [
+          'Le Dashboard affiche : nombre de partenariats, projets actifs et partenaires de l\'entité',
+          'La section "Analytiques" montre l\'évolution des partenariats internationaux de l\'entité',
+          'Les graphiques sont automatiquement filtrés sur votre entité',
+          'Appuyer sur le bouton actualiser (↻) pour rafraîchir les données',
+        ],
+        estimatedTime: '3 minutes',
+        tips: ['Les partenaires affichés sont uniquement les partenaires internationaux associés à vos partenariats'],
+      ),
+    ],
+  ),
+
   // ── FAQ (tous) ─────────────────────────────────────────────────────────────
   ManualSection(
     title: 'Aide & FAQ',
@@ -469,6 +573,7 @@ class _RoleSelectorBar extends StatelessWidget {
     {'value': 'admin', 'label': 'Admin'},
     {'value': 'charge_cooperation_national', 'label': 'Chargé National'},
     {'value': 'charge_cooperation_international', 'label': 'Chargé International'},
+    {'value': 'charge_cooperation_entite', 'label': 'Chargé Entité'},
     {'value': 'porteur_projets', 'label': 'Porteur de Projets'},
     {'value': 'partenaire_national', 'label': 'Partenaire National'},
   ];

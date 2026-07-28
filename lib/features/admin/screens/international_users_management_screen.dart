@@ -140,6 +140,7 @@ class _InternationalUsersManagementScreenState extends ConsumerState<Internation
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'intl_users_fab',
         onPressed: () {
           context.push('/admin/users/new', extra: true).then((_) {
             _loadPorteurs();

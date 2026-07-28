@@ -302,6 +302,7 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'partners_fab',
         onPressed: () => _showPartnerDialog(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -316,25 +317,24 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: TextField(
-                          decoration: InputDecoration(
-                            hintText: 'Rechercher...',
-                            prefixIcon: const Icon(Icons.search),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                          ),
-                          onChanged: (v) => setState(() => _searchQuery = v),
+                      TextField(
+                        decoration: InputDecoration(
+                          hintText: 'Rechercher...',
+                          prefixIcon: const Icon(Icons.search),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
                         ),
+                        onChanged: (v) => setState(() => _searchQuery = v),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(height: 10),
                       SegmentedButton<String>(
                         segments: const [
-                          ButtonSegment(value: 'tous', label: Text('Tous')),
-                          ButtonSegment(value: 'national', label: Text('Nat.')),
-                          ButtonSegment(value: 'international', label: Text('Intl.')),
+                          ButtonSegment(value: 'tous', label: Text('Tous', style: TextStyle(fontSize: 12))),
+                          ButtonSegment(value: 'national', label: Text('Nat.', style: TextStyle(fontSize: 12))),
+                          ButtonSegment(value: 'international', label: Text('Intl.', style: TextStyle(fontSize: 12))),
                         ],
                         selected: {_filterType},
                         onSelectionChanged: (set) => setState(() => _filterType = set.first),
@@ -363,7 +363,7 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
                                         Expanded(flex: 2, child: Text('Pays', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
                                         Expanded(flex: 2, child: Text('Catégorie', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
                                         SizedBox(width: 80, child: Text('Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                        SizedBox(width: 72),
+                                        SizedBox(width: 104),
                                       ]),
                                     ),
                                     ..._filteredPartners.asMap().entries.map((e) {
@@ -397,8 +397,8 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
                                                 child: Text(p.isNational ? 'National' : 'Intl.', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: p.isNational ? AppColors.info : AppColors.warning), textAlign: TextAlign.center),
                                               ),
                                             ),
-                                            SizedBox(
-                                              width: 72,
+                                             SizedBox(
+                                              width: 104,
                                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                                 IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showPartnerDialog(partner: p), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
                                                 const SizedBox(width: 8),

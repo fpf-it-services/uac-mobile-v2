@@ -5,11 +5,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
+import 'package:uac_app/core/utils/breakpoints.dart';
 import 'package:uac_app/features/auth/providers/auth_provider.dart';
 import 'package:uac_app/features/settings/providers/reminder_config_provider.dart';
 import 'package:uac_app/features/settings/providers/theme_mode_provider.dart';
 import 'package:uac_app/features/updates/data/version_service.dart';
 import 'package:uac_app/features/updates/models/app_version.dart';
+import 'package:uac_app/features/updates/providers/update_config_provider.dart';
 import 'package:uac_app/features/updates/providers/update_provider.dart';
 import 'package:uac_app/shell/app_router.dart';
 
@@ -165,24 +167,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final isIntlUser = _kInternationalRoles.contains(role);
 
     final cs = Theme.of(context).colorScheme;
+    final isDesktop = Breakpoints.isDesktop(context);
     return Scaffold(
+      // Sur mobile : AppBar standard avec bouton retour automatique
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: const Text('Paramètres'),
+              backgroundColor: cs.surface,
+              foregroundColor: cs.onSurface,
+              elevation: 0,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, color: cs.outline),
+              ),
+            ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── En-tête ────────────────────────────────────────────────────────
-          Container(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-            color: cs.surface,
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Paramètres', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                SizedBox(height: 4),
-                Text('Configuration de l\'application', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-              ],
+          // ── En-tête desktop uniquement ─────────────────────────────────────
+          if (isDesktop) ...[
+            Container(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+              color: cs.surface,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Paramètres', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4),
+                  Text('Configuration de l\'application', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                ],
+              ),
             ),
-          ),
-          Divider(height: 1, color: cs.outline),
+            Divider(height: 1, color: cs.outline),
+          ],
 
           // ── Corps scrollable ───────────────────────────────────────────────
           Expanded(
@@ -273,6 +291,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
 
+                    if (role == 'super_admin') ...[
+                      const SizedBox(height: 24),
+                      const _SectionHeader(label: 'Mises à jour', icon: Icons.system_update_outlined),
+                      const SizedBox(height: 8),
+                      const _UpdateConfigSection(),
+                    ],
+
                     if (isIntlUser) ...[
                       const SizedBox(height: 24),
                       const _SectionHeader(label: 'Rappels annuels', icon: Icons.notifications_outlined),
@@ -337,44 +362,61 @@ class _ThemeSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentMode = ref.watch(themeModeProvider);
+    final isDesktop = Breakpoints.isDesktop(context);
+    final button = SegmentedButton<ThemeMode>(
+      segments: const [
+        ButtonSegment(
+          value: ThemeMode.light,
+          icon: Icon(Icons.light_mode_outlined, size: 16),
+          label: Text('Clair'),
+        ),
+        ButtonSegment(
+          value: ThemeMode.system,
+          icon: Icon(Icons.brightness_auto_outlined, size: 16),
+          label: Text('Auto'),
+        ),
+        ButtonSegment(
+          value: ThemeMode.dark,
+          icon: Icon(Icons.dark_mode_outlined, size: 16),
+          label: Text('Sombre'),
+        ),
+      ],
+      selected: {currentMode},
+      onSelectionChanged: (selection) =>
+          ref.read(themeModeProvider.notifier).setMode(selection.first),
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
     return _SettingsCard(children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            const Icon(Icons.brightness_6_outlined, size: 20, color: AppColors.primary),
-            const SizedBox(width: 16),
-            const Expanded(
-              child: Text('Thème', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-            ),
-            SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  icon: Icon(Icons.light_mode_outlined, size: 16),
-                  label: Text('Clair'),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: Icon(Icons.brightness_auto_outlined, size: 16),
-                  label: Text('Auto'),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  icon: Icon(Icons.dark_mode_outlined, size: 16),
-                  label: Text('Sombre'),
-                ),
-              ],
-              selected: {currentMode},
-              onSelectionChanged: (selection) =>
-                  ref.read(themeModeProvider.notifier).setMode(selection.first),
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        child: isDesktop
+            ? Row(
+                children: [
+                  const Icon(Icons.brightness_6_outlined, size: 20, color: AppColors.primary),
+                  const SizedBox(width: 16),
+                  const Expanded(
+                    child: Text('Thème', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  ),
+                  button,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.brightness_6_outlined, size: 20, color: AppColors.primary),
+                      const SizedBox(width: 12),
+                      const Text('Thème', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(width: double.infinity, child: button),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     ]);
   }
@@ -748,6 +790,214 @@ class _ReminderEditDialogState extends State<_ReminderEditDialog> {
             );
           },
           child: const Text('Enregistrer'),
+        ),
+      ],
+    );
+  }
+}
+
+// ─── Section gestion des mises à jour (super_admin) ──────────────────────────
+
+class _UpdateConfigSection extends ConsumerWidget {
+  const _UpdateConfigSection();
+
+  static const _platforms = [
+    ('android', 'Android', Icons.android_outlined),
+    ('windows', 'Windows', Icons.desktop_windows_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(updateConfigProvider);
+    return async.when(
+      loading: () => const _SettingsCard(children: [
+        Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+        ),
+      ]),
+      error: (e, _) => _SettingsCard(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Text('Erreur : $e', style: const TextStyle(color: AppColors.error, fontSize: 13)),
+        ),
+      ]),
+      data: (configs) {
+        final tiles = <Widget>[];
+        for (var i = 0; i < _platforms.length; i++) {
+          final (key, label, icon) = _platforms[i];
+          final cfg = configs[key];
+          if (i > 0) tiles.add(const Divider(height: 1, indent: 52));
+          tiles.add(_ActionTile(
+            icon: icon,
+            title: label,
+            subtitle: cfg != null && cfg.releaseNotes.isNotEmpty
+                ? cfg.releaseNotes
+                : 'Aucune note de version',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (cfg?.forceUpdate == true)
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text('FORCÉ', style: TextStyle(fontSize: 10, color: AppColors.error, fontWeight: FontWeight.bold)),
+                  ),
+                const Icon(Icons.edit_outlined, size: 18, color: AppColors.muted),
+              ],
+            ),
+            onTap: () => showDialog(
+              context: context,
+              builder: (_) => _UpdateConfigDialog(
+                platformKey: key,
+                platformLabel: label,
+                config: cfg,
+                onSave: ({required String releaseNotes, required bool forceUpdate}) =>
+                    ref.read(updateConfigProvider.notifier).saveConfig(
+                      key,
+                      releaseNotes: releaseNotes,
+                      forceUpdate: forceUpdate,
+                    ),
+              ),
+            ),
+          ));
+        }
+        return _SettingsCard(children: tiles);
+      },
+    );
+  }
+}
+
+typedef _UpdateConfigSaveCallback = void Function({
+  required String releaseNotes,
+  required bool forceUpdate,
+});
+
+class _UpdateConfigDialog extends StatefulWidget {
+  const _UpdateConfigDialog({
+    required this.platformKey,
+    required this.platformLabel,
+    required this.config,
+    required this.onSave,
+  });
+
+  final String platformKey;
+  final String platformLabel;
+  final UpdatePlatformConfig? config;
+  final _UpdateConfigSaveCallback onSave;
+
+  @override
+  State<_UpdateConfigDialog> createState() => _UpdateConfigDialogState();
+}
+
+class _UpdateConfigDialogState extends State<_UpdateConfigDialog> {
+  late final TextEditingController _notesCtrl;
+  late bool _forceUpdate;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _notesCtrl = TextEditingController(text: widget.config?.releaseNotes ?? '');
+    _forceUpdate = widget.config?.forceUpdate ?? false;
+  }
+
+  @override
+  void dispose() {
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Row(
+        children: [
+          const Icon(Icons.system_update_outlined, color: AppColors.primary, size: 22),
+          const SizedBox(width: 10),
+          Text('Mise à jour ${widget.platformLabel}'),
+        ],
+      ),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Notes de version', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            const SizedBox(height: 6),
+            TextFormField(
+              controller: _notesCtrl,
+              maxLines: 5,
+              decoration: InputDecoration(
+                hintText: 'Décrivez les nouveautés de cette version…',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                contentPadding: const EdgeInsets.all(12),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SwitchListTile(
+                title: const Text('Forcer la mise à jour', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                subtitle: const Text('Bloque l\'app si l\'utilisateur n\'a pas mis à jour', style: TextStyle(fontSize: 12)),
+                value: _forceUpdate,
+                activeColor: AppColors.error,
+                onChanged: (v) => setState(() => _forceUpdate = v),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+            ),
+            if (_forceUpdate)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_outlined, size: 16, color: AppColors.error),
+                    const SizedBox(width: 6),
+                    const Expanded(
+                      child: Text(
+                        'Les utilisateurs sans la nouvelle version seront bloqués.',
+                        style: TextStyle(fontSize: 12, color: AppColors.error),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton.icon(
+          onPressed: _saving
+              ? null
+              : () async {
+                  setState(() => _saving = true);
+                  try {
+                    widget.onSave(
+                      releaseNotes: _notesCtrl.text.trim(),
+                      forceUpdate: _forceUpdate,
+                    );
+                    if (mounted) Navigator.pop(context);
+                  } finally {
+                    if (mounted) setState(() => _saving = false);
+                  }
+                },
+          icon: _saving
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Icon(Icons.save_outlined, size: 18),
+          label: const Text('Enregistrer'),
         ),
       ],
     );

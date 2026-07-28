@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uac_app/core/constants/api_constants.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/features/auth/providers/auth_provider.dart';
+import 'package:uac_app/shared/providers/user_scope_provider.dart';
 
 // ─── Simple Models ────────────────────────────────────────────────────────────
 
@@ -71,20 +72,26 @@ class _ReferentialsManagementScreenState
     extends ConsumerState<ReferentialsManagementScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  late List<({String label, String endpoint, bool hasScope, bool hasColor, bool hasContinent})> _visibleTabs;
 
-  final _tabs = const [
-    (label: 'Domaines', endpoint: ApiConstants.domains, hasScope: true, hasColor: false, hasContinent: false),
-    (label: 'Objets', endpoint: ApiConstants.partnershipObjects, hasScope: true, hasColor: false, hasContinent: false),
-    (label: 'Types', endpoint: ApiConstants.partnershipTypes, hasScope: true, hasColor: true, hasContinent: false),
-    (label: 'Continents', endpoint: ApiConstants.continents, hasScope: false, hasColor: false, hasContinent: false),
-    (label: 'Pays', endpoint: ApiConstants.countries, hasScope: false, hasColor: false, hasContinent: true),
-    (label: 'Catég. partenaires', endpoint: ApiConstants.partnerCategories, hasScope: false, hasColor: false, hasContinent: false),
+  static const _allTabs = [
+    (label: 'Domaines', endpoint: ApiConstants.domains, hasScope: true, hasColor: false, hasContinent: false, nationalOnly: false),
+    (label: 'Objets', endpoint: ApiConstants.partnershipObjects, hasScope: true, hasColor: false, hasContinent: false, nationalOnly: false),
+    (label: 'Types', endpoint: ApiConstants.partnershipTypes, hasScope: true, hasColor: true, hasContinent: false, nationalOnly: false),
+    (label: 'Continents', endpoint: ApiConstants.continents, hasScope: false, hasColor: false, hasContinent: false, nationalOnly: false),
+    (label: 'Pays', endpoint: ApiConstants.countries, hasScope: false, hasColor: false, hasContinent: true, nationalOnly: false),
+    (label: 'Catég. partenaires', endpoint: ApiConstants.partnerCategories, hasScope: false, hasColor: false, hasContinent: false, nationalOnly: true),
   ];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _tabs.length, vsync: this);
+    final userScope = ref.read(userCooperationScopeProvider);
+    _visibleTabs = _allTabs
+        .where((t) => !(t.nationalOnly && userScope == 'international'))
+        .map((t) => (label: t.label, endpoint: t.endpoint, hasScope: t.hasScope, hasColor: t.hasColor, hasContinent: t.hasContinent))
+        .toList();
+    _tabController = TabController(length: _visibleTabs.length, vsync: this);
   }
 
   @override
@@ -107,12 +114,12 @@ class _ReferentialsManagementScreenState
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white60,
           indicatorColor: AppColors.secondary,
-          tabs: _tabs.map((t) => Tab(text: t.label)).toList(),
+          tabs: _visibleTabs.map((t) => Tab(text: t.label)).toList(),
         ),
       ),
       body: TabBarView(
         controller: _tabController,
-        children: _tabs.map((t) => _RefTab(
+        children: _visibleTabs.map((t) => _RefTab(
           endpoint: t.endpoint,
           label: t.label,
           hasScope: t.hasScope,
@@ -165,6 +172,13 @@ class _RefTabState extends ConsumerState<_RefTab> {
     } catch (e) {
       if (mounted) setState(() { _error = e.toString(); _loading = false; });
     }
+  }
+
+  List<_Ref> get _filteredItems {
+    if (!widget.hasScope) return _items;
+    final userScope = ref.read(userCooperationScopeProvider);
+    if (userScope == null) return _items;
+    return _items.where((item) => canViewScope(userScope, item.extra.isEmpty ? null : item.extra)).toList();
   }
 
   Future<void> _showDialog({_Ref? item}) async {
@@ -353,7 +367,7 @@ class _RefTabState extends ConsumerState<_RefTab> {
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: _load,
-        child: _items.isEmpty
+        child: _filteredItems.isEmpty
             ? ListView(
                 children: const [
                   SizedBox(height: 200),
@@ -373,12 +387,12 @@ class _RefTabState extends ConsumerState<_RefTab> {
                           const SizedBox(width: 28), const SizedBox(width: 12),
                           const Expanded(child: Text('Nom', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
                           if (widget.hasScope || widget.hasColor) const SizedBox(width: 130, child: Text('Détail', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                          const SizedBox(width: 72),
+                          const SizedBox(width: 104),
                         ]),
                       ),
-                      ..._items.asMap().entries.map((e) {
+                      ..._filteredItems.asMap().entries.map((e) {
                         final item = e.value;
-                        final isLast = e.key == _items.length - 1;
+                        final isLast = e.key == _filteredItems.length - 1;
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(border: isLast ? null : Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 0.5))),
@@ -394,7 +408,7 @@ class _RefTabState extends ConsumerState<_RefTab> {
                             Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis)),
                             if (widget.hasScope || widget.hasColor)
                               SizedBox(width: 130, child: Text(item.extra.isNotEmpty ? _labelExtra(item.extra) : '—', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis)),
-                            SizedBox(width: 72, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            SizedBox(width: 104, child: Row(mainAxisSize: MainAxisSize.min, children: [
                               IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showDialog(item: item), tooltip: 'Modifier', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
                               const SizedBox(width: 8),
                               IconButton(icon: const Icon(Icons.delete_outlined, color: AppColors.error, size: 18), onPressed: () => _delete(item), tooltip: 'Supprimer', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
@@ -408,6 +422,7 @@ class _RefTabState extends ConsumerState<_RefTab> {
               ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'ref_fab_${widget.endpoint}',
         onPressed: _showDialog,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

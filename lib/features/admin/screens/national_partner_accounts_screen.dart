@@ -100,6 +100,7 @@ class _NationalPartnerAccountsScreenState extends ConsumerState<NationalPartnerA
         actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _load)],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'national_partners_fab',
         onPressed: () => context.push('/admin/users/new').then((_) => _load()),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

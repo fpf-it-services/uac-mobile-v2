@@ -66,7 +66,7 @@ class _ProfileBody extends ConsumerWidget {
           _buildInfoCard(context),
           const SizedBox(height: 12),
           _buildActionsCard(context, ref),
-          if (user.isAdmin || user.isSuperAdmin) ...[
+          if (user.isAdminOrAbove || user.isChargeCooperation) ...[
             const SizedBox(height: 12),
             _buildAdminCard(context),
           ],
@@ -161,6 +161,14 @@ class _ProfileBody extends ConsumerWidget {
             onTap: () => _showChangePasswordDialog(context, ref),
           ),
           const Divider(height: 1),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: const Text('Paramètres'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings'),
+          ),
+          const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.menu_book_outlined, color: AppColors.info),
             title: const Text('Manuel d\'utilisation'),
@@ -173,6 +181,8 @@ class _ProfileBody extends ConsumerWidget {
   }
 
   Widget _buildAdminCard(BuildContext context) {
+    final isSuperAdminOnly = user.isSuperAdmin || user.isAdmin;
+    final canSeeReferentials = user.isAdminOrAbove;
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,24 +211,38 @@ class _ProfileBody extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/admin/users'),
           ),
+          const Divider(height: 1),
           ListTile(
-            leading: const Icon(Icons.category_outlined),
-            title: const Text('Référentiels'),
+            leading: const Icon(Icons.library_books_outlined),
+            title: const Text('Bibliothèque des accords'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/admin/referentials'),
+            onTap: () => context.push('/agreements'),
           ),
-          ListTile(
-            leading: const Icon(Icons.list_alt_outlined),
-            title: const Text('Journal d\'audit'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/admin/audit'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.bar_chart_outlined),
-            title: const Text('Statistiques'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/admin/stats'),
-          ),
+          if (canSeeReferentials) ...[
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.category_outlined),
+              title: const Text('Référentiels'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/admin/referentials'),
+            ),
+          ],
+          if (isSuperAdminOnly) ...[
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.list_alt_outlined),
+              title: const Text('Journal d\'audit'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/admin/audit'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.bar_chart_outlined),
+              title: const Text('Statistiques'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/admin/stats'),
+            ),
+          ],
         ],
       ),
     );

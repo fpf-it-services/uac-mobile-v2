@@ -110,6 +110,7 @@ class _AgreementsMobile extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Accords')),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'agreements_fab',
         onPressed: () => context.push('/agreements/new'),
         tooltip: 'Ajouter un accord',
         child: const Icon(Icons.upload_file),

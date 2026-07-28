@@ -125,6 +125,7 @@ class _TagsManagementScreenState extends ConsumerState<TagsManagementScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'tags_fab',
         onPressed: () => _showTagDialog(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

@@ -25,6 +25,7 @@ class PartnerCollectionHistoryScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'partner_collection_history_fab',
         onPressed: () => context.push('/partner-collection/new'),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

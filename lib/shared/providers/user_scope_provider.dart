@@ -16,12 +16,15 @@ final userCooperationScopeProvider = Provider<String?>((ref) {
     return null;
   }
 
-  // Chargés de coopération ont un scope spécifique
-  if (role == 'charge_cooperation_national') {
+  // Admins et chargés nationaux
+  if (role == 'admin_national' || role == 'charge_cooperation_national') {
     return 'national';
   }
 
-  if (role == 'charge_cooperation_international') {
+  // Admins et chargés internationaux
+  if (role == 'admin_international' ||
+      role == 'charge_cooperation_international' ||
+      role == 'charge_cooperation_entite') {
     return 'international';
   }
 

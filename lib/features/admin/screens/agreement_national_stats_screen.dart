@@ -104,13 +104,15 @@ class _AgreementNationalStatsScreenState extends ConsumerState<AgreementNational
           child: Row(
             children: [
               Icon(k.icon, color: k.color, size: 20),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(k.value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: k.color)),
-                  Text(k.label, style: const TextStyle(fontSize: 11, color: AppColors.onSurfaceMuted)),
-                ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(k.value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: k.color)),
+                    Text(k.label, style: const TextStyle(fontSize: 10, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis),
+                  ],
+                ),
               ),
             ],
           ),

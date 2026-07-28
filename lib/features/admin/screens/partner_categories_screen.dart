@@ -178,6 +178,7 @@ class _PartnerCategoriesScreenState extends ConsumerState<PartnerCategoriesScree
         actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _load)],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'partner_categories_fab',
         onPressed: () => _showDialog(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

@@ -152,6 +152,7 @@ class _AgreementCategoriesScreenState extends ConsumerState<AgreementCategoriesS
         actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _load)],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'agreement_categories_fab',
         onPressed: () => _showDialog(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

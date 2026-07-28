@@ -58,6 +58,7 @@ class _PartnershipsScreenState extends ConsumerState<PartnershipsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'partnerships_fab',
         onPressed: () => context.push('/partnerships/new'),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

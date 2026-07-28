@@ -31,9 +31,11 @@ class AgreementService {
   Future<PaginatedResponse<Agreement>> getAgreements({
     int page = 1,
     String? status,
+    String? cooperationType,
   }) async {
     final params = <String, String>{'page': page.toString()};
     if (status != null) params['status'] = status;
+    if (cooperationType != null) params['cooperation_type'] = cooperationType;
 
     final response = await _client.get(
       ApiConstants.agreements,

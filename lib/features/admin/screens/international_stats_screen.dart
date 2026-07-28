@@ -131,7 +131,7 @@ class _KpiTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
           color: color.withAlpha(15),
           borderRadius: BorderRadius.circular(10),
@@ -139,14 +139,16 @@ class _KpiTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: color)),
-                Text(label, style: const TextStyle(fontSize: 11, color: AppColors.onSurfaceMuted)),
-              ],
+            Icon(icon, color: color, size: 18),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color)),
+                  Text(label, style: const TextStyle(fontSize: 10, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis),
+                ],
+              ),
             ),
           ],
         ),

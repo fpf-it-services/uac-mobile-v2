@@ -34,6 +34,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
 
   // Rôles disponibles selon contexte et utilisateur connecté
   List<({String label, String value})> get _roles {
+    final currentUser = ref.read(authProvider).valueOrNull?.user;
+    final currentRole = currentUser?.role;
+
+    // Chargé entité : peut uniquement créer des porteurs de projets
+    if (currentRole == 'charge_cooperation_entite') {
+      return const [(label: 'Porteur de Projets', value: 'porteur_projets')];
+    }
+
     // Contexte international : rôles limités
     if (widget.isInternational) {
       return const [
@@ -41,9 +49,6 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         (label: 'Chargé Coopération Entité', value: 'charge_cooperation_entite'),
       ];
     }
-
-    final currentUser = ref.read(authProvider).valueOrNull?.user;
-    final currentRole = currentUser?.role;
 
     if (currentRole == 'super_admin' || currentRole == 'admin') {
       return const [
@@ -89,9 +94,15 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _lastNameCtrl = TextEditingController(text: u?.lastName ?? '');
     _phoneCtrl = TextEditingController(text: u?.phoneNumber ?? '');
     _bioCtrl = TextEditingController(text: u?.bio ?? '');
-    _selectedRole = u?.role ??
-        (widget.isInternational ? 'porteur_projets' : 'porteur_projets');
-    _selectedEntitySlug = u?.entitySlug;
+    _selectedRole = u?.role ?? 'porteur_projets';
+
+    final currentUser = ref.read(authProvider).valueOrNull?.user;
+    if (u?.entitySlug != null) {
+      _selectedEntitySlug = u!.entitySlug;
+    } else if (currentUser?.role == 'charge_cooperation_entite') {
+      // Pré-sélectionner et verrouiller sur l'entité du chargé
+      _selectedEntitySlug = currentUser?.entitySlug;
+    }
   }
 
   @override
@@ -246,10 +257,12 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                     onChanged: (v) => setState(() => _selectedRole = v!),
                   ),
                   const SizedBox(height: 16),
-                  _EntityDropdown(
+                  _EntityField(
                     selectedSlug: _selectedEntitySlug,
                     onChanged: (slug) =>
                         setState(() => _selectedEntitySlug = slug),
+                    lockedForRole: ref.read(authProvider).valueOrNull?.user?.role == 'charge_cooperation_entite',
+                    lockedEntityName: ref.read(authProvider).valueOrNull?.user?.entityName,
                   ),
                 ],
 
@@ -358,19 +371,37 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-// ─── Entity dropdown (fetched async) ─────────────────────────────────────────
+// ─── Entity field (dropdown or locked read-only) ──────────────────────────────
 
-class _EntityDropdown extends ConsumerWidget {
-  const _EntityDropdown({
+class _EntityField extends ConsumerWidget {
+  const _EntityField({
     required this.selectedSlug,
     required this.onChanged,
+    required this.lockedForRole,
+    this.lockedEntityName,
   });
 
   final String? selectedSlug;
   final ValueChanged<String?> onChanged;
+  final bool lockedForRole;
+  final String? lockedEntityName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Chargé entité : entité verrouillée sur la sienne
+    if (lockedForRole) {
+      return TextFormField(
+        initialValue: lockedEntityName ?? selectedSlug ?? '',
+        readOnly: true,
+        decoration: const InputDecoration(
+          labelText: 'Entité',
+          prefixIcon: Icon(Icons.business_outlined),
+          suffixIcon: Icon(Icons.lock_outline, size: 16),
+        ),
+        validator: (_) => selectedSlug == null ? 'Entité requise' : null,
+      );
+    }
+
     final entitiesAsync = ref.watch(entitiesProvider);
     return entitiesAsync.when(
       loading: () => const LinearProgressIndicator(),

@@ -372,6 +372,7 @@ class _EntitiesManagementScreenState extends ConsumerState<EntitiesManagementScr
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'entities_fab',
         onPressed: () => _showEntityDialog(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -480,7 +481,7 @@ class _EntitiesTable extends StatelessWidget {
                   child: Text('Description',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.onSurfaceMuted)),
                 ),
-                SizedBox(width: 80),
+                SizedBox(width: 104),
               ],
             ),
           ),
@@ -552,7 +553,7 @@ class _EntityRow extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 80,
+            width: 104,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [

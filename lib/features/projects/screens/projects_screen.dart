@@ -5,6 +5,7 @@ import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/core/utils/breakpoints.dart';
 import 'package:uac_app/features/projects/models/project.dart';
 import 'package:uac_app/features/projects/providers/project_provider.dart';
+import 'package:uac_app/features/projects/screens/project_detail_screen.dart';
 import 'package:uac_app/shared/widgets/app_error.dart';
 import 'package:uac_app/shared/widgets/status_badge.dart';
 
@@ -49,6 +50,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'projects_fab',
         onPressed: () => context.push('/projects/new'),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -494,31 +496,7 @@ class _ProjectDetailContent extends StatelessWidget {
         ),
         const Divider(height: 1),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ProjectDetailHeader(project: project),
-                const SizedBox(height: 24),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _ProjectInfoCard(project: project),
-                    ),
-                    if (project.description != null ||
-                        project.tags.isNotEmpty) ...[
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _ProjectDescriptionCard(project: project),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
+          child: ProjectFullDetail(project: project),
         ),
       ],
     );
@@ -567,223 +545,6 @@ class _DetailToolbar extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-// ─── Project detail header ────────────────────────────────────────────────────
-
-class _ProjectDetailHeader extends StatelessWidget {
-  const _ProjectDetailHeader({required this.project});
-
-  final Project project;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    project.title,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                StatusBadge(status: project.status),
-              ],
-            ),
-            if (project.partnershipTitle != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(Icons.handshake_outlined,
-                      size: 16, color: AppColors.muted),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      project.partnershipTitle!,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppColors.onSurfaceMuted,
-                          ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            if (project.successRate != null) ...[
-              const SizedBox(height: 12),
-              _SuccessRateBar(rate: project.successRate!),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Project info card ────────────────────────────────────────────────────────
-
-class _ProjectInfoCard extends StatelessWidget {
-  const _ProjectInfoCard({required this.project});
-
-  final Project project;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Informations',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const Divider(height: 20),
-            _InfoRow(label: 'Date de début', value: _fmt(project.startDate)),
-            if (project.endDate != null)
-              _InfoRow(label: 'Date de fin', value: _fmt(project.endDate!)),
-            if (project.entityName != null)
-              _InfoRow(label: 'Entité', value: project.entityName!),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _fmt(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/'
-      '${d.month.toString().padLeft(2, '0')}/'
-      '${d.year}';
-}
-
-// ─── Project description + tags card ─────────────────────────────────────────
-
-class _ProjectDescriptionCard extends StatelessWidget {
-  const _ProjectDescriptionCard({required this.project});
-
-  final Project project;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (project.description != null) ...[
-              Text(
-                'Description',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                project.description!,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
-            if (project.description != null && project.tags.isNotEmpty)
-              const SizedBox(height: 16),
-            if (project.tags.isNotEmpty) ...[
-              Text(
-                'Tags',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: project.tags
-                    .map(
-                      (t) => Chip(
-                        label: Text(t, style: const TextStyle(fontSize: 12)),
-                        backgroundColor: AppColors.primary.withAlpha(15),
-                        side: BorderSide.none,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    )
-                    .toList(),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Success rate bar ─────────────────────────────────────────────────────────
-
-class _SuccessRateBar extends StatelessWidget {
-  const _SuccessRateBar({required this.rate});
-
-  final double rate;
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = (rate / 100).clamp(0.0, 1.0);
-    final color = pct >= 0.7
-        ? AppColors.success
-        : pct >= 0.4
-            ? AppColors.warning
-            : AppColors.error;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Taux de réussite',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AppColors.onSurfaceMuted),
-            ),
-            Text(
-              '${rate.toStringAsFixed(0)}%',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: color,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: pct,
-            minHeight: 6,
-            backgroundColor: color.withAlpha(30),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -984,43 +745,6 @@ class _FilterChip extends StatelessWidget {
           fontWeight: selected ? FontWeight.w600 : null,
           fontSize: 13,
         ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.onSurfaceMuted,
-                  ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
       ),
     );
   }

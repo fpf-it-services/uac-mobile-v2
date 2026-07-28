@@ -199,6 +199,7 @@ class _PublicShellState extends ConsumerState<PublicShell> with TickerProviderSt
           ),
           body: widget.navigationShell,
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'public_shell_fab',
             onPressed: () {
               ref.read(publicScopeProvider.notifier).state =
                   isNational ? CooperationScope.international : CooperationScope.national;

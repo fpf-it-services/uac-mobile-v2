@@ -104,6 +104,9 @@ abstract final class ApiConstants {
   static const String aiRecommendations = 'ai/recommendations/';
   static const String aiInsights = 'ai/insights/';
 
+  // Update config (super_admin)
+  static const String updateConfig = 'download/config/';
+
   // Annual reports
   static const String annualReports = 'content/annual-reports/';
   static const String annualReportReminderConfig = 'content/annual-report-reminder-config/';

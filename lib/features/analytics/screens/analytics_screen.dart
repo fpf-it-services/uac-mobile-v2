@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/features/analytics/providers/analytics_provider.dart';
 import 'package:uac_app/features/dashboard/providers/stats_provider.dart';
+import 'package:uac_app/shared/providers/user_scope_provider.dart';
 import 'package:uac_app/shared/widgets/app_error.dart';
 
 class AnalyticsScreen extends ConsumerStatefulWidget {
@@ -27,34 +28,41 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Scope fixe pour les rôles non-superadmin (admin_national, admin_international, charges)
+    final userScope = ref.watch(userCooperationScopeProvider);
+    final isScopedUser = userScope != null;
+    // Les utilisateurs scopés ont leur scope forcé, les super_admin/admin peuvent choisir
+    final effectiveScope = isScopedUser ? userScope : _scope;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         title: const Text("Analyse d'impact"),
         actions: [
-          // ── Scope toggle ──────────────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: SegmentedButton<String?>(
-              style: SegmentedButton.styleFrom(
-                backgroundColor: Colors.white.withAlpha(30),
-                foregroundColor: Colors.white,
-                selectedForegroundColor: AppColors.primary,
-                selectedBackgroundColor: Colors.white,
-                side: BorderSide(color: Colors.white.withAlpha(100)),
-                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+          // Masquer le toggle pour les utilisateurs avec un scope fixe
+          if (!isScopedUser)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: SegmentedButton<String?>(
+                style: SegmentedButton.styleFrom(
+                  backgroundColor: Colors.white.withAlpha(30),
+                  foregroundColor: Colors.white,
+                  selectedForegroundColor: AppColors.primary,
+                  selectedBackgroundColor: Colors.white,
+                  side: BorderSide(color: Colors.white.withAlpha(100)),
+                  textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+                segments: const [
+                  ButtonSegment(value: null, label: Text('Global')),
+                  ButtonSegment(value: 'national', label: Text('Nat.')),
+                  ButtonSegment(value: 'international', label: Text('Intl.')),
+                ],
+                selected: {_scope},
+                onSelectionChanged: (s) => setState(() => _scope = s.first),
               ),
-              segments: const [
-                ButtonSegment(value: null, label: Text('Global')),
-                ButtonSegment(value: 'national', label: Text('National')),
-                ButtonSegment(value: 'international', label: Text('International')),
-              ],
-              selected: {_scope},
-              onSelectionChanged: (s) => setState(() => _scope = s.first),
             ),
-          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Actualiser',
@@ -67,19 +75,19 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _KpiSection(scope: _scope),
+            _KpiSection(scope: effectiveScope),
             const SizedBox(height: 24),
-            _PartnershipsOverTimeChart(scope: _scope),
+            _PartnershipsOverTimeChart(scope: effectiveScope),
             const SizedBox(height: 24),
-            if (_scope == 'national') ...[
-              _PartnershipsByPartnerCategoryChart(scope: _scope),
+            if (effectiveScope == 'national') ...[
+              _PartnershipsByPartnerCategoryChart(scope: effectiveScope),
               const SizedBox(height: 24),
             ],
-            if (_scope == 'international') ...[
-              _PartnershipsByRegionChart(scope: _scope),
+            if (effectiveScope == 'international') ...[
+              _PartnershipsByRegionChart(scope: effectiveScope),
               const SizedBox(height: 24),
             ],
-            _PartnershipsByTypeChart(scope: _scope),
+            _PartnershipsByTypeChart(scope: effectiveScope),
             const SizedBox(height: 24),
           ],
         ),

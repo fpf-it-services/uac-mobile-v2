@@ -5,6 +5,7 @@ import 'package:uac_app/core/constants/api_constants.dart';
 import 'package:uac_app/core/http/http_client.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/features/auth/providers/auth_provider.dart';
+import 'package:uac_app/shared/providers/user_scope_provider.dart';
 
 class AgreementModelItem {
   final int id;
@@ -54,11 +55,13 @@ class _AgreementModelService {
     // Filtrage côté client par scope
     if (scopeFilter != null) {
       return models.where((m) {
-        final modelScope = m.cooperationScope;
-        // Si le modèle n'a pas de scope (null), il est visible par tous
-        if (modelScope == null || modelScope.isEmpty) return true;
-        // Si le modèle a un scope, il doit correspondre
-        return modelScope == scopeFilter;
+        final modelScope = m.cooperationScope?.toLowerCase() ?? '';
+        // null ou vide → visible par tous
+        if (modelScope.isEmpty) return true;
+        // 'both' → visible par tous
+        if (modelScope == 'both') return true;
+        // accepte la variante anglaise ET française ('international'/'internationale')
+        return modelScope == scopeFilter || modelScope == '${scopeFilter}e';
       }).toList();
     }
     
@@ -109,24 +112,16 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
   @override
   void initState() {
     super.initState();
+    final userScope = ref.read(userCooperationScopeProvider);
+    if (userScope != null) _filterType = userScope;
     _loadData();
   }
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      // Obtenir le scope de l'utilisateur
-      final user = ref.read(authProvider).valueOrNull?.user;
-      final userRole = user?.role;
-      String? scopeFilter;
-      
-      if (userRole == 'charge_cooperation_national') {
-        scopeFilter = 'national';
-      } else if (userRole == 'charge_cooperation_international') {
-        scopeFilter = 'international';
-      }
-      
-      final items = await ref.read(_agreementModelServiceProvider).list(scopeFilter: scopeFilter);
+      final userScope = ref.read(userCooperationScopeProvider);
+      final items = await ref.read(_agreementModelServiceProvider).list(scopeFilter: userScope);
       if (mounted) {
         setState(() {
           _items = items;
@@ -206,6 +201,9 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
 
   @override
   Widget build(BuildContext context) {
+    final hasFixedScope = ref.watch(userCooperationScopeProvider) != null;
+    final userRole = ref.watch(authProvider).valueOrNull?.user?.role;
+    final canCreate = userRole != 'charge_cooperation_entite';
     return Scaffold(
       appBar: AppBar(
         title: const Text('Modèles d\'accords'),
@@ -215,39 +213,41 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
           IconButton(icon: const Icon(Icons.refresh), onPressed: _loadData),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: canCreate ? FloatingActionButton.extended(
+        heroTag: 'agreement_models_fab',
         onPressed: () => _showDialog(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Nouveau'),
-      ),
+      ) : null,
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Rechercher par titre...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onChanged: (v) => setState(() => _searchQuery = v),
+                TextField(
+                  decoration: InputDecoration(
+                    hintText: 'Rechercher par titre...',
+                    prefixIcon: const Icon(Icons.search),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
+                  onChanged: (v) => setState(() => _searchQuery = v),
                 ),
-                const SizedBox(width: 16),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'tous', label: Text('Tous')),
-                    ButtonSegment(value: 'national', label: Text('Nationale')),
-                    ButtonSegment(value: 'international', label: Text('Internationale')),
-                  ],
-                  selected: {_filterType},
-                  onSelectionChanged: (set) => setState(() => _filterType = set.first),
-                ),
+                if (!hasFixedScope) ...[
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'tous', label: Text('Tous', style: TextStyle(fontSize: 12))),
+                      ButtonSegment(value: 'national', label: Text('National', style: TextStyle(fontSize: 12))),
+                      ButtonSegment(value: 'international', label: Text('International', style: TextStyle(fontSize: 12))),
+                    ],
+                    selected: {_filterType},
+                    onSelectionChanged: (set) => setState(() => _filterType = set.first),
+                  ),
+                ],
               ],
             ),
           ),
@@ -271,7 +271,7 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
                                   SizedBox(width: 110, child: Text('Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
                                   SizedBox(width: 90, child: Text('Téléch.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
                                   SizedBox(width: 70, child: Text('Statut', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                  SizedBox(width: 72),
+                                  SizedBox(width: 104),
                                 ]),
                               ),
                               ..._filteredItems.asMap().entries.map((e) {
@@ -306,7 +306,7 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 72,
+                                      width: 104,
                                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                                         IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showDialog(item: item), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
                                         const SizedBox(width: 8),

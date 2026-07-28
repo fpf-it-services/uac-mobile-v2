@@ -124,7 +124,7 @@ class _Sidebar extends StatelessWidget {
   // Section INTERNATIONAL
   bool get _hasInternationalAccess => const {
         'super_admin', 'admin', 'admin_international',
-        'charge_cooperation_international', 'charge_cooperation_entite',
+        'charge_cooperation_international',
       }.contains(user?.role ?? '');
   // Rôles limités (sidebar réduite)
   bool get _isPartenaireNational => user?.isPartenaireNational == true;
@@ -272,6 +272,7 @@ class _Sidebar extends StatelessWidget {
                     selected: activeAdminRoute != null && activeAdminRoute!.startsWith('/admin/users'),
                     onTap: () => onPush('/admin/users'),
                   ),
+                  if (user?.role != 'charge_cooperation_entite')
                   _NavItem(
                     icon: Icons.business_outlined,
                     activeIcon: Icons.business,
@@ -309,6 +310,7 @@ class _Sidebar extends StatelessWidget {
                     selected: activeAdminRoute?.startsWith('/agreements') == true,
                     onTap: () => onPush('/agreements'),
                   ),
+                  if (user?.role != 'charge_cooperation_entite')
                   _NavItem(
                     icon: Icons.auto_stories_outlined,
                     activeIcon: Icons.auto_stories,
@@ -316,6 +318,7 @@ class _Sidebar extends StatelessWidget {
                     selected: activeAdminRoute == '/admin/success-stories',
                     onTap: () => onPush('/admin/success-stories'),
                   ),
+                  if (user?.role != 'charge_cooperation_entite')
                   _NavItem(
                     icon: Icons.format_quote_outlined,
                     activeIcon: Icons.format_quote,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/features/content/providers/content_provider.dart';
-import 'package:uac_app/features/auth/providers/auth_provider.dart';
+import 'package:uac_app/shared/providers/user_scope_provider.dart';
 
 class TestimonialsManagementScreen extends ConsumerStatefulWidget {
   const TestimonialsManagementScreen({super.key});
@@ -21,13 +21,8 @@ class _TestimonialsManagementScreenState extends ConsumerState<TestimonialsManag
   @override
   void initState() {
     super.initState();
-    // Forcer le filtre selon le rôle de l'utilisateur
-    final user = ref.read(authProvider).valueOrNull?.user;
-    if (user?.role == 'charge_cooperation_national') {
-      _filterType = 'national';
-    } else if (user?.role == 'charge_cooperation_international') {
-      _filterType = 'international';
-    }
+    final userScope = ref.read(userCooperationScopeProvider);
+    if (userScope != null) _filterType = userScope;
     _loadData();
   }
 
@@ -53,6 +48,10 @@ class _TestimonialsManagementScreenState extends ConsumerState<TestimonialsManag
 
   List<Map<String, dynamic>> get _filteredTestimonials {
     var list = _testimonials;
+    final userScope = ref.read(userCooperationScopeProvider);
+    if (userScope != null) {
+      list = list.where((t) => canViewScope(userScope, (t['cooperation_type'] ?? '').toString().toLowerCase())).toList();
+    }
     if (_filterType != 'tous') {
       list = list.where((t) {
         final type = (t['cooperation_type'] ?? '').toString().toLowerCase();
@@ -120,10 +119,7 @@ class _TestimonialsManagementScreenState extends ConsumerState<TestimonialsManag
 
   @override
   Widget build(BuildContext context) {
-    // Vérifier si l'utilisateur a un scope fixe
-    final user = ref.watch(authProvider).valueOrNull?.user;
-    final hasFixedScope = user?.role == 'charge_cooperation_national' || 
-                          user?.role == 'charge_cooperation_international';
+    final hasFixedScope = ref.watch(userCooperationScopeProvider) != null;
     
     return Scaffold(
       appBar: AppBar(
@@ -135,6 +131,7 @@ class _TestimonialsManagementScreenState extends ConsumerState<TestimonialsManag
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'testimonials_fab',
         onPressed: () => _showTestimonialDialog(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -145,26 +142,25 @@ class _TestimonialsManagementScreenState extends ConsumerState<TestimonialsManag
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Rechercher par titre...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onChanged: (v) => setState(() => _searchQuery = v),
+                TextField(
+                  decoration: InputDecoration(
+                    hintText: 'Rechercher par titre...',
+                    prefixIcon: const Icon(Icons.search),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
+                  onChanged: (v) => setState(() => _searchQuery = v),
                 ),
                 // Masquer le filtre de scope pour les chargés de coopération
                 if (!hasFixedScope) ...[
-                  const SizedBox(width: 16),
+                  const SizedBox(height: 12),
                   SegmentedButton<String>(
                     segments: const [
-                      ButtonSegment(value: 'tous', label: Text('Tous')),
-                      ButtonSegment(value: 'national', label: Text('Nationale')),
-                      ButtonSegment(value: 'international', label: Text('Internationale')),
+                      ButtonSegment(value: 'tous', label: Text('Tous', style: TextStyle(fontSize: 12))),
+                      ButtonSegment(value: 'national', label: Text('National', style: TextStyle(fontSize: 12))),
+                      ButtonSegment(value: 'international', label: Text('International', style: TextStyle(fontSize: 12))),
                     ],
                     selected: {_filterType},
                     onSelectionChanged: (set) => setState(() => _filterType = set.first),
@@ -217,7 +213,7 @@ class _TestimonialsManagementScreenState extends ConsumerState<TestimonialsManag
                                   Expanded(flex: 2, child: Text('Institution', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
                                   SizedBox(width: 90, child: Text('Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
                                   SizedBox(width: 60, child: Text('Note', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                  SizedBox(width: 72),
+                                  SizedBox(width: 104),
                                 ]),
                               ),
                               ..._filteredTestimonials.asMap().entries.map((e) {
@@ -241,8 +237,8 @@ class _TestimonialsManagementScreenState extends ConsumerState<TestimonialsManag
                                       const SizedBox(width: 3),
                                       Text(rating, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                     ])),
-                                    SizedBox(
-                                      width: 72,
+                                     SizedBox(
+                                      width: 104,
                                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                                         IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showTestimonialDialog(testimonial: t), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
                                         const SizedBox(width: 8),

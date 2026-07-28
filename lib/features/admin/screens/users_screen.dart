@@ -125,6 +125,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'users_fab',
         onPressed: () => context.push('/admin/users/new').then((_) => _loadData()),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
