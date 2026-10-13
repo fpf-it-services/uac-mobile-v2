@@ -74,7 +74,7 @@ class _AgreementNationalStatsScreenState extends ConsumerState<AgreementNational
                     children: [
                       _buildStatsGrid(),
                       const SizedBox(height: 24),
-                      const Text('Partenariats récents', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      const Text('Accords récents', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 12),
                       ..._buildRecentList(),
                     ],

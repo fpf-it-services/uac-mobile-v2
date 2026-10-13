@@ -33,7 +33,7 @@ class AgreementService {
     String? status,
     String? cooperationType,
   }) async {
-    final params = <String, String>{'page': page.toString()};
+    final params = <String, String>{'page': page.toString(), 'page_size': '1000'};
     if (status != null) params['status'] = status;
     if (cooperationType != null) params['cooperation_type'] = cooperationType;
 

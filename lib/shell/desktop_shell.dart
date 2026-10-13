@@ -113,8 +113,8 @@ class _Sidebar extends StatelessWidget {
 
   // Section ADMINISTRATION (admins + charges de coopération)
   bool get _isAdmin => user?.isAdminOrAbove == true || user?.isChargeCooperation == true;
-  // Référentiels : admins uniquement (les charges ont lecture publique mais pas d'écriture)
-  bool get _canSeeReferentials => user?.isAdminOrAbove == true;
+  // Référentiels : admins + charges de coopération (écriture autorisée backend)
+  bool get _canSeeReferentials => user?.isAdminOrAbove == true || user?.isChargeCooperation == true;
   // Statistiques admin + Audit : super_admin uniquement
   bool get _isSuperAdminOnly => user?.isSuperAdmin == true;
   // Section NATIONAL
@@ -163,7 +163,7 @@ class _Sidebar extends StatelessWidget {
                   _NavItem(
                     icon: Icons.handshake_outlined,
                     activeIcon: Icons.handshake,
-                    label: 'Partenariats',
+                    label: 'Accords',
                     selected: currentBranchIndex == 1,
                     onTap: () => onBranch(1),
                   ),
@@ -292,7 +292,7 @@ class _Sidebar extends StatelessWidget {
                   _NavItem(
                     icon: Icons.assignment_outlined,
                     activeIcon: Icons.assignment,
-                    label: 'Collections',
+                    label: 'Fiches de collecte',
                     selected: activeAdminRoute == '/admin/partner-collection-forms',
                     onTap: () => onPush('/admin/partner-collection-forms'),
                   ),
@@ -346,7 +346,7 @@ class _Sidebar extends StatelessWidget {
                   ),
                 ],
 
-                // ── Stats admin + Audit : super_admin uniquement ──
+                // ── Stats admin + Audit + Config email : super_admin uniquement ──
                 if (_isSuperAdminOnly) ...[
                   _NavItem(
                     icon: Icons.insert_chart_outlined,
@@ -361,6 +361,13 @@ class _Sidebar extends StatelessWidget {
                     label: 'Audit',
                     selected: activeAdminRoute == '/admin/audit',
                     onTap: () => onPush('/admin/audit'),
+                  ),
+                  _NavItem(
+                    icon: Icons.email_outlined,
+                    activeIcon: Icons.email,
+                    label: 'Config. emails',
+                    selected: activeAdminRoute == '/admin/email-config',
+                    onTap: () => onPush('/admin/email-config'),
                   ),
                 ],
 
@@ -394,13 +401,6 @@ class _Sidebar extends StatelessWidget {
                     label: 'Stats internationales',
                     selected: activeAdminRoute == '/admin/international-stats',
                     onTap: () => onPush('/admin/international-stats'),
-                  ),
-                  _NavItem(
-                    icon: Icons.public_outlined,
-                    activeIcon: Icons.public,
-                    label: 'Utilis. internationaux',
-                    selected: activeAdminRoute == '/admin/international-users',
-                    onTap: () => onPush('/admin/international-users'),
                   ),
                 ],
               ],
@@ -447,7 +447,7 @@ class _SidebarHeader extends StatelessWidget {
                       color: AppColors.primary,
                       fontSize: 14,
                     )),
-                Text('Gestion des partenariats',
+                Text('Gestion des accords',
                     style: TextStyle(fontSize: 10, color: mutedColor)),
               ],
             ),
@@ -606,9 +606,6 @@ class _SidebarUserCard extends ConsumerWidget {
           onSelected: (a) => _handle(context, ref, a),
           itemBuilder: (_) => [
             const PopupMenuItem(value: _UserAction.profile, child: ListTile(dense: true, leading: Icon(Icons.person_outlined, size: 18), title: Text('Profil'))),
-            const PopupMenuItem(value: _UserAction.pwd, child: ListTile(dense: true, leading: Icon(Icons.lock_outline, size: 18), title: Text('Mot de passe'))),
-            const PopupMenuItem(value: _UserAction.notifPref, child: ListTile(dense: true, leading: Icon(Icons.tune_outlined, size: 18), title: Text('Préférences'))),
-            const PopupMenuItem(value: _UserAction.help, child: ListTile(dense: true, leading: Icon(Icons.help_outline, size: 18), title: Text('Aide rapide'))),
             const PopupMenuDivider(),
             const PopupMenuItem(
               value: _UserAction.logout,
@@ -624,19 +621,13 @@ class _SidebarUserCard extends ConsumerWidget {
     switch (action) {
       case _UserAction.profile:
         context.go('/profile');
-      case _UserAction.pwd:
-        context.push('/profile/change-password');
-      case _UserAction.notifPref:
-        context.push('/notifications/preferences');
-      case _UserAction.help:
-        context.push('/help/quick');
       case _UserAction.logout:
         onLogout();
     }
   }
 }
 
-enum _UserAction { profile, pwd, notifPref, help, logout }
+enum _UserAction { profile, logout }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Top bar (barre d'actions en haut du contenu)

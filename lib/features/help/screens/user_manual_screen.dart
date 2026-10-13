@@ -123,9 +123,9 @@ const _allSections = <ManualSection>[
     ],
   ),
 
-  // ── Partenariats (charge coop + admin + super_admin) ────────────────────
+  // ── Accords (charge coop + admin + super_admin) ────────────────────
   ManualSection(
-    title: 'Partenariats',
+    title: 'Accords',
     icon: Icons.handshake,
     color: AppColors.info,
     roles: [
@@ -139,10 +139,10 @@ const _allSections = <ManualSection>[
     ],
     guides: [
       UserGuide(
-        title: 'Consulter la liste des partenariats',
-        description: 'Parcourir et filtrer les partenariats existants',
+        title: 'Consulter la liste des accords',
+        description: 'Parcourir et filtrer les accords existants',
         steps: [
-          'Aller dans l\'onglet "Partenariats" (barre de navigation)',
+          'Aller dans l\'onglet "Accords" (barre de navigation)',
           'Utiliser la barre de recherche pour un mot-clé',
           'Appuyer sur l\'icône de filtre pour filtrer par statut ou portée',
           'Appuyer sur un partenariat pour voir ses détails',
@@ -153,7 +153,7 @@ const _allSections = <ManualSection>[
         title: 'Créer un nouveau partenariat',
         description: 'Ajouter un accord de partenariat',
         steps: [
-          'Dans l\'onglet "Partenariats", appuyer sur le bouton "+"',
+          'Dans l\'onglet "Accords", appuyer sur le bouton "+"',
           'Renseigner le titre du partenariat',
           'Sélectionner le ou les domaine(s) (multiselect)',
           'Sélectionner le ou les objet(s) (multiselect) — appuyer sur "Nouveau" pour en créer un nouveau',
@@ -178,12 +178,12 @@ const _allSections = <ManualSection>[
         estimatedTime: '5 minutes',
       ),
       UserGuide(
-        title: 'Carte interactive des partenariats',
-        description: 'Visualiser géographiquement les partenariats',
+        title: 'Carte interactive des accords',
+        description: 'Visualiser géographiquement les accords',
         steps: [
           'Depuis l\'accueil public, appuyer sur "Carte Interactive"',
-          'La carte affiche les partenariats avec des marqueurs groupés',
-          'Appuyer sur un cluster pour dézoomer et voir les partenariats de cette zone',
+          'La carte affiche les accords avec des marqueurs groupés',
+          'Appuyer sur un cluster pour dézoomer et voir les accords de cette zone',
           'Appuyer sur un marqueur individuel pour voir le résumé du partenariat',
           'Utiliser la barre de recherche pour filtrer par pays ou partenaire',
         ],
@@ -249,7 +249,7 @@ const _allSections = <ManualSection>[
         title: 'Consulter les accords',
         description: 'Parcourir et télécharger les accords signés',
         steps: [
-          'Aller dans l\'onglet "Partenariats" > "Accords"',
+          'Aller dans l\'onglet "Accords" > "Accords"',
           'Parcourir les accords disponibles',
           'Appuyer sur un accord pour voir ses détails',
           'Appuyer sur "Télécharger" pour sauvegarder le document',
@@ -402,7 +402,7 @@ const _allSections = <ManualSection>[
         title: 'Portée d\'accès du Super Admin',
         description: 'Le Super Admin a accès à toutes les fonctionnalités sans restriction',
         steps: [
-          'Le Super Admin voit et gère tous les partenariats (national + international)',
+          'Le Super Admin voit et gère tous les accords (national + international)',
           'Il a accès à tous les écrans d\'administration',
           'Il peut créer, modifier, supprimer des utilisateurs de n\'importe quel rôle',
           'Il peut consulter le journal d\'audit complet',
@@ -428,7 +428,7 @@ const _allSections = <ManualSection>[
         description: 'Consulter les indicateurs clés du système (Super Admin uniquement)',
         steps: [
           'Depuis le Dashboard, aller dans "Outils d\'Administration" > "Statistiques"',
-          'Voir les indicateurs : utilisateurs actifs, partenariats, projets, accords',
+          'Voir les indicateurs : utilisateurs actifs, accords, projets, accords',
           'Tirer l\'écran vers le bas pour rafraîchir les données',
         ],
         estimatedTime: '4 minutes',
@@ -460,7 +460,7 @@ const _allSections = <ManualSection>[
         description: 'Comprendre le périmètre d\'action du Chargé Coopération Entité',
         steps: [
           'Le Chargé Entité gère uniquement les données liées à son entité (ex. FAST, FLASH, etc.)',
-          'Il voit les partenariats internationaux de son entité uniquement',
+          'Il voit les accords internationaux de son entité uniquement',
           'Il suit les projets rattachés à son entité',
           'Il a accès à la bibliothèque des accords (lecture)',
           'Il peut gérer les Modèles d\'accords (lecture et consultation)',
@@ -500,13 +500,13 @@ const _allSections = <ManualSection>[
         title: 'Tableau de bord et analytiques',
         description: 'Interpréter les indicateurs de l\'entité',
         steps: [
-          'Le Dashboard affiche : nombre de partenariats, projets actifs et partenaires de l\'entité',
-          'La section "Analytiques" montre l\'évolution des partenariats internationaux de l\'entité',
+          'Le Dashboard affiche : nombre de accords, projets actifs et partenaires de l\'entité',
+          'La section "Analytiques" montre l\'évolution des accords internationaux de l\'entité',
           'Les graphiques sont automatiquement filtrés sur votre entité',
           'Appuyer sur le bouton actualiser (↻) pour rafraîchir les données',
         ],
         estimatedTime: '3 minutes',
-        tips: ['Les partenaires affichés sont uniquement les partenaires internationaux associés à vos partenariats'],
+        tips: ['Les partenaires affichés sont uniquement les partenaires internationaux associés à vos accords'],
       ),
     ],
   ),

@@ -55,7 +55,7 @@ class PublicStatsScreen extends ConsumerWidget {
             statsAsync.when(
               data: (s) => _KPIRow(stats: s),
               loading: () => const _KPIRowSkeleton(),
-              error: (_, __) => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
             ),
 
             Padding(
@@ -73,17 +73,19 @@ class PublicStatsScreen extends ConsumerWidget {
                         child: byTypeAsync.when(
                           data: (items) => _PieChartCard(items: items),
                           loading: () => const _ChartSkeleton(height: 230),
-                          error: (_, __) => const _ChartError(height: 230),
+                          error: (_, _) => const _ChartError(height: 230),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: byRegionAsync.when(
-                          data: (items) => _RegionCard(items: items),
-                          loading: () => const _ChartSkeleton(height: 230),
-                          error: (_, __) => const _ChartError(height: 230),
+                      if (!isNational) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: byRegionAsync.when(
+                            data: (items) => _RegionCard(items: items),
+                            loading: () => const _ChartSkeleton(height: 230),
+                            error: (_, _) => const _ChartError(height: 230),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -94,7 +96,7 @@ class PublicStatsScreen extends ConsumerWidget {
                   overTimeAsync.when(
                     data: (items) => _LineChartCard(items: items),
                     loading: () => const _ChartSkeleton(height: 200),
-                    error: (_, __) => const _ChartError(height: 200),
+                    error: (_, _) => const _ChartError(height: 200),
                   ),
                   const SizedBox(height: 20),
 
@@ -104,7 +106,7 @@ class PublicStatsScreen extends ConsumerWidget {
                   projectStatsAsync.when(
                     data: (s) => _ProjectSection(stats: s),
                     loading: () => const _ChartSkeleton(height: 160),
-                    error: (_, __) => const _ChartError(height: 160),
+                    error: (_, _) => const _ChartError(height: 160),
                   ),
 
                   const SizedBox(height: 24),
@@ -169,7 +171,7 @@ class _KPIRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      _KPI('Partenariats', '${stats['total_partnerships'] ?? 0}',
+      _KPI('Accords', '${stats['total_partnerships'] ?? 0}',
           Icons.handshake, AppColors.primary),
       _KPI('Partenaires',
           '${stats['active_partners'] ?? stats['partners_count'] ?? 0}',
@@ -513,7 +515,7 @@ class _LineChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Évolution annuelle des partenariats',
+          const Text('Évolution annuelle des accords',
               style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,

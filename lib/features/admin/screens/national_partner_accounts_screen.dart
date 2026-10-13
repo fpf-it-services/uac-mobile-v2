@@ -20,6 +20,21 @@ class _NationalPartnerAccountsScreenState extends ConsumerState<NationalPartnerA
   String _search = '';
   final _searchCtrl = TextEditingController();
 
+  int _currentPage = 1;
+  static const int _pageSize = 20;
+
+  List<AppUser> get _paginatedUsers {
+    final start = (_currentPage - 1) * _pageSize;
+    if (start >= _users.length) return [];
+    final end = start + _pageSize;
+    return _users.sublist(start, end > _users.length ? _users.length : end);
+  }
+
+  int get _totalPages {
+    if (_users.isEmpty) return 1;
+    return (_users.length + _pageSize - 1) ~/ _pageSize;
+  }
+
   HttpClient get _client => ref.read(httpClientProvider);
 
   @override
@@ -35,7 +50,7 @@ class _NationalPartnerAccountsScreenState extends ConsumerState<NationalPartnerA
   }
 
   Future<void> _load() async {
-    setState(() => _isLoading = true);
+    setState(() { _isLoading = true; _currentPage = 1; });
     try {
       final query = <String, String>{'role': 'partenaire_national'};
       if (_search.isNotEmpty) query['search'] = _search;
@@ -122,7 +137,7 @@ class _NationalPartnerAccountsScreenState extends ConsumerState<NationalPartnerA
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
               ),
-              onChanged: (v) => setState(() => _search = v),
+              onChanged: (v) => setState(() { _search = v; _currentPage = 1; }),
               onSubmitted: (_) => _load(),
             ),
           ),
@@ -135,9 +150,9 @@ class _NationalPartnerAccountsScreenState extends ConsumerState<NationalPartnerA
                     : RefreshIndicator(
                         onRefresh: _load,
                         child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                           child: _NatPartnersTable(
-                            users: _users,
+                            users: _paginatedUsers,
                             onToggle: _toggleActive,
                             onInvite: _sendInvitation,
                             onResetPwd: _resetPassword,
@@ -145,6 +160,53 @@ class _NationalPartnerAccountsScreenState extends ConsumerState<NationalPartnerA
                           ),
                         ),
                       ),
+          ),
+          if (!_isLoading && _totalPages > 1)
+            _NatPartnersPagination(
+              currentPage: _currentPage,
+              totalPages: _totalPages,
+              totalItems: _users.length,
+              onPageChanged: (p) => setState(() => _currentPage = p),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NatPartnersPagination extends StatelessWidget {
+  const _NatPartnersPagination({required this.currentPage, required this.totalPages, required this.totalItems, required this.onPageChanged});
+  final int currentPage;
+  final int totalPages;
+  final int totalItems;
+  final ValueChanged<int> onPageChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('$totalItems résultat(s)', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left),
+                onPressed: currentPage > 1 ? () => onPageChanged(currentPage - 1) : null,
+                iconSize: 20,
+              ),
+              Text('$currentPage / $totalPages', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+              IconButton(
+                icon: const Icon(Icons.chevron_right),
+                onPressed: currentPage < totalPages ? () => onPageChanged(currentPage + 1) : null,
+                iconSize: 20,
+              ),
+            ],
           ),
         ],
       ),

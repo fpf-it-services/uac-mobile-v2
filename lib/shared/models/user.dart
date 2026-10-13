@@ -87,7 +87,7 @@ class AppUser {
       role == 'charge_cooperation_international' ||
       role == 'charge_cooperation_entite';
   bool get canSeeNationalPartners => isSuperAdmin || isAdminNational || isAdmin ||
-      role == 'charge_cooperation_national';
+      role == 'charge_cooperation_national' || role == 'charge_cooperation_entite';
 
   String get roleDisplay => switch (role) {
         'super_admin' => 'Super Administrateur',

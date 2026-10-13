@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.uac" "\0"
-            VALUE "FileDescription", "uac_app" "\0"
+            VALUE "FileDescription", "UAC PartnerHub" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "uac_app" "\0"
+            VALUE "InternalName", "UAC PartnerHub" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.uac. All rights reserved." "\0"
             VALUE "OriginalFilename", "uac_app.exe" "\0"
-            VALUE "ProductName", "uac_app" "\0"
+            VALUE "ProductName", "UAC PartnerHub" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

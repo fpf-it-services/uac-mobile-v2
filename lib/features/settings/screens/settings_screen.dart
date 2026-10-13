@@ -13,7 +13,6 @@ import 'package:uac_app/features/updates/data/version_service.dart';
 import 'package:uac_app/features/updates/models/app_version.dart';
 import 'package:uac_app/features/updates/providers/update_config_provider.dart';
 import 'package:uac_app/features/updates/providers/update_provider.dart';
-import 'package:uac_app/shell/app_router.dart';
 
 const _kInternationalRoles = {
   'super_admin', 'admin',
@@ -97,15 +96,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onPressed: () {
               Navigator.pop(context);
               if (update.isForced) {
+                ref.read(pendingUpdateProvider.notifier).state = update;
                 ref.read(forceUpdateProvider.notifier).state = true;
-                ref.read(routerProvider).go(
-                  '/update-required',
-                  extra: {
-                    'version': update.version,
-                    'downloadUrl': update.downloadUrl,
-                    'releaseNotes': update.releaseNotes,
-                  },
-                );
               } else {
                 launchUrl(Uri.parse(update.downloadUrl), mode: LaunchMode.externalApplication);
               }

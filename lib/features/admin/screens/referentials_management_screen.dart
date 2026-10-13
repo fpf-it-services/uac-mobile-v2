@@ -8,15 +8,25 @@ import 'package:uac_app/shared/providers/user_scope_provider.dart';
 // ─── Simple Models ────────────────────────────────────────────────────────────
 
 class _Ref {
-  const _Ref({required this.id, required this.name, this.extra = ''});
+  const _Ref({
+    required this.id,
+    required this.name,
+    this.extra = '',
+    this.color = '',
+    this.group = '',
+  });
   final int id;
   final String name;
-  final String extra; // color, cooperationType, etc.
+  final String extra; // cooperation_type / code
+  final String color; // hex color (#RRGGBB), distinct from extra
+  final String group; // continent_name for countries
 
   factory _Ref.fromJson(Map<String, dynamic> json) => _Ref(
         id: json['id'] as int? ?? 0,
         name: (json['name'] ?? json['title'] ?? '') as String,
-        extra: (json['color'] ?? json['cooperation_type'] ?? json['code'] ?? '') as String,
+        extra: (json['cooperation_type'] ?? json['code'] ?? '') as String,
+        color: (json['color'] ?? '') as String,
+        group: (json['continent_name'] ?? '') as String,
       );
 }
 
@@ -81,6 +91,7 @@ class _ReferentialsManagementScreenState
     (label: 'Continents', endpoint: ApiConstants.continents, hasScope: false, hasColor: false, hasContinent: false, nationalOnly: false),
     (label: 'Pays', endpoint: ApiConstants.countries, hasScope: false, hasColor: false, hasContinent: true, nationalOnly: false),
     (label: 'Catég. partenaires', endpoint: ApiConstants.partnerCategories, hasScope: false, hasColor: false, hasContinent: false, nationalOnly: true),
+    (label: 'Structures Rectorat', endpoint: ApiConstants.uacStructures, hasScope: false, hasColor: false, hasContinent: false, nationalOnly: true),
   ];
 
   @override
@@ -184,10 +195,7 @@ class _RefTabState extends ConsumerState<_RefTab> {
   Future<void> _showDialog({_Ref? item}) async {
     final nameCtrl = TextEditingController(text: item?.name ?? '');
     String scope = item?.extra.isNotEmpty == true ? item!.extra : 'both';
-    String color = '#3B82F6';
-    if (widget.hasColor && item != null && item.extra.startsWith('#')) {
-      color = item.extra;
-    }
+    String color = item?.color.isNotEmpty == true ? item!.color : '#3B82F6';
     
     int? selectedContinent;
     List<_Ref> continents = [];
@@ -374,52 +382,9 @@ class _RefTabState extends ConsumerState<_RefTab> {
                   Center(child: Text('Aucun élément. Ajoutez-en un !', style: TextStyle(color: AppColors.onSurfaceMuted))),
                 ],
               )
-            : SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Container(
-                  decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: const BorderRadius.vertical(top: Radius.circular(8))),
-                        child: Row(children: [
-                          const SizedBox(width: 28), const SizedBox(width: 12),
-                          const Expanded(child: Text('Nom', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                          if (widget.hasScope || widget.hasColor) const SizedBox(width: 130, child: Text('Détail', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                          const SizedBox(width: 104),
-                        ]),
-                      ),
-                      ..._filteredItems.asMap().entries.map((e) {
-                        final item = e.value;
-                        final isLast = e.key == _filteredItems.length - 1;
-                        return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(border: isLast ? null : Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 0.5))),
-                          child: Row(children: [
-                            widget.hasColor && item.extra.startsWith('#')
-                                ? Container(width: 28, height: 28, decoration: BoxDecoration(color: _hexColor(item.extra), borderRadius: BorderRadius.circular(6)))
-                                : Container(
-                                    width: 28, height: 28,
-                                    decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
-                                    child: Center(child: Text(item.name.isNotEmpty ? item.name[0].toUpperCase() : '?', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12))),
-                                  ),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis)),
-                            if (widget.hasScope || widget.hasColor)
-                              SizedBox(width: 130, child: Text(item.extra.isNotEmpty ? _labelExtra(item.extra) : '—', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis)),
-                            SizedBox(width: 104, child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showDialog(item: item), tooltip: 'Modifier', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
-                              const SizedBox(width: 8),
-                              IconButton(icon: const Icon(Icons.delete_outlined, color: AppColors.error, size: 18), onPressed: () => _delete(item), tooltip: 'Supprimer', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
-                            ])),
-                          ]),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ),
+            : widget.hasContinent
+                ? _buildGrouped(context)
+                : _buildFlat(context),
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'ref_fab_${widget.endpoint}',
@@ -431,6 +396,113 @@ class _RefTabState extends ConsumerState<_RefTab> {
       ),
     );
   }
+
+  Widget _buildFlat(BuildContext context) {
+    final items = _filteredItems;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Container(
+        decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
+        child: Column(
+          children: [
+            _tableHeader(context),
+            ...items.asMap().entries.map((e) => _itemRow(context, e.value, isLast: e.key == items.length - 1)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGrouped(BuildContext context) {
+    // Group by continent
+    final grouped = <String, List<_Ref>>{};
+    for (final item in _filteredItems) {
+      (grouped[item.group.isNotEmpty ? item.group : 'Autre'] ??= []).add(item);
+    }
+    final continentOrder = ['Afrique', 'Amérique du Nord', 'Amérique du Sud', 'Asie', 'Europe', 'Océanie', 'Antarctique', 'Autre'];
+    final sortedKeys = grouped.keys.toList()
+      ..sort((a, b) {
+        final ia = continentOrder.indexOf(a);
+        final ib = continentOrder.indexOf(b);
+        return (ia == -1 ? 99 : ia).compareTo(ib == -1 ? 99 : ib);
+      });
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: sortedKeys.length,
+      itemBuilder: (context, gi) {
+        final continent = sortedKeys[gi];
+        final countries = grouped[continent]!;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Continent header
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  const Icon(Icons.public, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Text(continent, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.primary)),
+                  const SizedBox(width: 8),
+                  Text('(${countries.length})', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Divider(color: AppColors.primary.withValues(alpha: 0.2))),
+                ]),
+              ),
+              Container(
+                decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
+                child: Column(
+                  children: [
+                    _tableHeader(context),
+                    ...countries.asMap().entries.map((e) => _itemRow(context, e.value, isLast: e.key == countries.length - 1)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _tableHeader(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+        ),
+        child: Row(children: [
+          const SizedBox(width: 28), const SizedBox(width: 12),
+          const Expanded(child: Text('Nom', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
+          if (widget.hasScope || widget.hasColor) const SizedBox(width: 130, child: Text('Détail', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
+          const SizedBox(width: 104),
+        ]),
+      );
+
+  Widget _itemRow(BuildContext context, _Ref item, {required bool isLast}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(border: isLast ? null : Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 0.5))),
+        child: Row(children: [
+          widget.hasColor && item.color.isNotEmpty
+              ? Container(width: 28, height: 28, decoration: BoxDecoration(color: _hexColor(item.color), borderRadius: BorderRadius.circular(6)))
+              : Container(
+                  width: 28, height: 28,
+                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+                  child: Center(child: Text(item.name.isNotEmpty ? item.name[0].toUpperCase() : '?', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12))),
+                ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis)),
+          if (widget.hasScope || widget.hasColor)
+            SizedBox(width: 130, child: Text(item.extra.isNotEmpty ? _labelExtra(item.extra) : (item.color.isNotEmpty ? item.color : '—'), style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis)),
+          SizedBox(width: 104, child: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showDialog(item: item), tooltip: 'Modifier', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+            const SizedBox(width: 8),
+            IconButton(icon: const Icon(Icons.delete_outlined, color: AppColors.error, size: 18), onPressed: () => _delete(item), tooltip: 'Supprimer', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+          ])),
+        ]),
+      );
 
   Color _hexColor(String hex) {
     try {

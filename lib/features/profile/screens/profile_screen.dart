@@ -334,21 +334,6 @@ class _ProfileDesktopState extends ConsumerState<_ProfileDesktop> {
                       selected: _section == 1,
                       onTap: () => setState(() => _section = 1),
                     ),
-                    _SettingsNavItem(
-                      icon: Icons.notifications_outlined,
-                      label: 'Notifications',
-                      selected: _section == 2,
-                      onTap: () => setState(() => _section = 2),
-                    ),
-                    if (user.isAdmin || user.isSuperAdmin) ...[
-                      const Divider(height: 1),
-                      _SettingsNavItem(
-                        icon: Icons.admin_panel_settings_outlined,
-                        label: 'Administration',
-                        selected: _section == 3,
-                        onTap: () => setState(() => _section = 3),
-                      ),
-                    ],
                     const Spacer(),
                     const Divider(height: 1),
                     _SettingsNavItem(
@@ -381,13 +366,7 @@ class _ProfileDesktopState extends ConsumerState<_ProfileDesktop> {
       case 0:
         return _ProfileInfoSection(user: user);
       case 1:
-        return _SecuritySection(
-          onChangePassword: () => _showChangePasswordDialog(context, ref),
-        );
-      case 2:
-        return _NotificationsSection();
-      case 3:
-        return const _AdminSection();
+        return const _SecuritySection();
       default:
         return _ProfileInfoSection(user: user);
     }
@@ -417,13 +396,6 @@ class _ProfileDesktopState extends ConsumerState<_ProfileDesktop> {
     }
   }
 
-  Future<void> _showChangePasswordDialog(
-      BuildContext context, WidgetRef ref) async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => _ChangePasswordDialog(ref: ref),
-    );
-  }
 }
 
 class _DesktopProfileBanner extends StatelessWidget {
@@ -436,9 +408,11 @@ class _DesktopProfileBanner extends StatelessWidget {
     final name = user.fullName.isNotEmpty ? user.fullName : user.username;
     final scope = user.isSuperAdmin
         ? 'Toutes portées'
-        : user.isNational
-            ? 'Portée nationale'
-            : 'Portée internationale';
+        : user.isEntite
+            ? 'Portée nationale & internationale'
+            : user.isNational
+                ? 'Portée nationale'
+                : 'Portée internationale';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       color: Theme.of(context).colorScheme.surface,
@@ -526,9 +500,11 @@ class _ProfileInfoSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scopeLabel = user.isSuperAdmin
         ? 'Toutes portées'
-        : user.isNational
-            ? 'Nationale'
-            : 'Internationale';
+        : user.isEntite
+            ? 'Nationale & Internationale'
+            : user.isNational
+                ? 'Nationale'
+                : 'Internationale';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -645,161 +621,267 @@ class _InfoItem extends StatelessWidget {
 }
 
 
-class _SecuritySection extends StatelessWidget {
-  const _SecuritySection({required this.onChangePassword});
-
-  final VoidCallback onChangePassword;
+class _SecuritySection extends ConsumerStatefulWidget {
+  const _SecuritySection();
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Sécurité',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Icon(Icons.lock_outline,
-                    color: AppColors.primary, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Mot de passe',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        'Modifiez votre mot de passe de connexion.',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: AppColors.onSurfaceMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton(
-                  onPressed: onChangePassword,
-                  child: const Text('Changer le mot de passe'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  ConsumerState<_SecuritySection> createState() => _SecuritySectionState();
 }
 
-class _NotificationsSection extends StatelessWidget {
+class _SecuritySectionState extends ConsumerState<_SecuritySection> {
+  final _formKey = GlobalKey<FormState>();
+  final _oldCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+  bool _obscureOld = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+  bool _loading = false;
+  bool _success = false;
+
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Notifications',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Icon(Icons.tune,
-                    color: AppColors.primary, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Préférences de notifications',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        'Gérez les types de notifications que vous souhaitez recevoir.',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: AppColors.onSurfaceMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.tune, size: 16),
-                  label: const Text('Gérer les préférences'),
-                  onPressed: () =>
-                      context.push('/notifications/preferences'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+  void dispose() {
+    _oldCtrl.dispose();
+    _newCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
   }
-}
 
-class _AdminSection extends StatelessWidget {
-  const _AdminSection();
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() { _loading = true; _success = false; });
+    try {
+      final service = ref.read(authServiceProvider);
+      await service.changePassword(
+        currentPassword: _oldCtrl.text,
+        newPassword: _newCtrl.text,
+        confirmPassword: _confirmCtrl.text,
+      );
+      _oldCtrl.clear();
+      _newCtrl.clear();
+      _confirmCtrl.clear();
+      if (mounted) setState(() { _loading = false; _success = true; });
+    } on AppException catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.message),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Erreur. Vérifiez votre mot de passe actuel.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Administration',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        Card(
+        Text('Sécurité',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        Text('Gérez le mot de passe et la sécurité de votre compte.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onSurfaceMuted)),
+        const SizedBox(height: 20),
+
+        // ── Carte : Changer le mot de passe ────────────────────────────────
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Theme.of(context).dividerColor),
+          ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ListTile(
-                leading: const Icon(Icons.people_outline,
-                    color: AppColors.primary),
-                title: const Text('Gestion des utilisateurs'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/admin/users'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36, height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.lock_outlined, color: AppColors.primary, size: 18),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Changer le mot de passe',
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                        Text('Utilisez un mot de passe fort et unique.',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onSurfaceMuted)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.list_alt_outlined,
-                    color: AppColors.primary),
-                title: const Text('Journal d\'audit'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/admin/audit'),
+              Divider(height: 1, color: Theme.of(context).dividerColor),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_success) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: AppColors.success.withAlpha(15),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.success.withAlpha(50)),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.check_circle_outline, color: AppColors.success, size: 18),
+                              SizedBox(width: 10),
+                              Text('Mot de passe mis à jour avec succès.',
+                                  style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w500, fontSize: 13)),
+                            ],
+                          ),
+                        ),
+                      ],
+                      // Mot de passe actuel (pleine largeur)
+                      TextFormField(
+                        controller: _oldCtrl,
+                        obscureText: _obscureOld,
+                        decoration: InputDecoration(
+                          labelText: 'Mot de passe actuel',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            icon: Icon(_obscureOld ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
+                            onPressed: () => setState(() => _obscureOld = !_obscureOld),
+                          ),
+                        ),
+                        validator: (v) => (v == null || v.isEmpty) ? 'Requis' : null,
+                      ),
+                      const SizedBox(height: 14),
+                      // Nouveau + Confirmer sur une ligne
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _newCtrl,
+                              obscureText: _obscureNew,
+                              decoration: InputDecoration(
+                                labelText: 'Nouveau mot de passe',
+                                prefixIcon: const Icon(Icons.lock_outlined),
+                                suffixIcon: IconButton(
+                                  icon: Icon(_obscureNew ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
+                                  onPressed: () => setState(() => _obscureNew = !_obscureNew),
+                                ),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.isEmpty) return 'Requis';
+                                if (v.length < 8) return 'Minimum 8 caractères';
+                                if (v == _oldCtrl.text) return 'Doit être différent de l\'ancien';
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _confirmCtrl,
+                              obscureText: _obscureConfirm,
+                              decoration: InputDecoration(
+                                labelText: 'Confirmer le mot de passe',
+                                prefixIcon: const Icon(Icons.lock_outlined),
+                                suffixIcon: IconButton(
+                                  icon: Icon(_obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
+                                  onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                                ),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.isEmpty) return 'Requis';
+                                if (v != _newCtrl.text) return 'Les mots de passe ne correspondent pas';
+                                return null;
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton.icon(
+                          onPressed: _loading ? null : _submit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          ),
+                          icon: _loading
+                              ? const SizedBox(width: 16, height: 16,
+                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              : const Icon(Icons.check, size: 16),
+                          label: const Text('Mettre à jour'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.bar_chart_outlined,
-                    color: AppColors.primary),
-                title: const Text('Statistiques'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/admin/stats'),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // ── Carte : Double authentification (informatif) ────────────────────
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Theme.of(context).dividerColor),
+          ),
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 36, height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.success.withAlpha(15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.shield_outlined, color: AppColors.success, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Authentification à deux facteurs',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    Text('Vérification par email activée lors de chaque connexion.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onSurfaceMuted)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.success.withAlpha(15),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.success.withAlpha(50)),
+                ),
+                child: const Text('Activé',
+                    style: TextStyle(fontSize: 11, color: AppColors.success, fontWeight: FontWeight.w600)),
               ),
             ],
           ),

@@ -292,7 +292,15 @@ class _TestimonialDialogState extends ConsumerState<_TestimonialDialog> {
     _orderCtrl = TextEditingController(text: (widget.testimonial?['display_order'] ?? 0).toString());
     _ratingCtrl = TextEditingController(text: (widget.testimonial?['rating'] ?? 5).toString());
     _isActive = widget.testimonial?['is_active'] ?? true;
-    _cooperationType = widget.testimonial?['cooperation_type'] ?? 'international';
+    
+    final userScope = ref.read(userCooperationScopeProvider);
+    if (widget.testimonial?['cooperation_type'] != null) {
+      _cooperationType = widget.testimonial!['cooperation_type'];
+    } else if (userScope == 'national') {
+      _cooperationType = 'national';
+    } else {
+      _cooperationType = 'international';
+    }
   }
 
   @override
@@ -309,6 +317,9 @@ class _TestimonialDialogState extends ConsumerState<_TestimonialDialog> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.testimonial != null;
+    final userScope = ref.watch(userCooperationScopeProvider);
+    final canToggleScope = userScope == null;
+
     return AlertDialog(
       title: Row(
         children: [
@@ -351,13 +362,20 @@ class _TestimonialDialogState extends ConsumerState<_TestimonialDialog> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  key: ValueKey(_cooperationType),
                   value: _cooperationType,
-                  decoration: const InputDecoration(labelText: 'Type de coopération', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'national', child: Text('National')),
-                    DropdownMenuItem(value: 'international', child: Text('International')),
+                  decoration: InputDecoration(
+                    labelText: 'Type de coopération',
+                    border: const OutlineInputBorder(),
+                    helperText: !canToggleScope ? 'Restreint selon votre périmètre' : null,
+                  ),
+                  items: [
+                    if (canToggleScope || userScope == 'national')
+                      const DropdownMenuItem(value: 'national', child: Text('National')),
+                    if (canToggleScope || userScope == 'international')
+                      const DropdownMenuItem(value: 'international', child: Text('International')),
                   ],
-                  onChanged: (v) => setState(() => _cooperationType = v!),
+                  onChanged: canToggleScope ? (v) => setState(() => _cooperationType = v!) : null,
                 ),
                 const SizedBox(height: 12),
                 Row(

@@ -41,7 +41,7 @@ class _PublicPartnershipsScreenState extends ConsumerState<PublicPartnershipsScr
 
     if (partnershipsAsync.hasError) {
       return PublicErrorView(
-        message: 'Impossible de charger les partenariats',
+        message: 'Impossible de charger les accords',
         icon: Icons.handshake_outlined,
         onRetry: _refresh,
       );
@@ -182,7 +182,7 @@ class _PublicPartnershipsScreenState extends ConsumerState<PublicPartnershipsScr
             loading: () => const Center(
                 child: CircularProgressIndicator(color: AppColors.primary)),
             error: (_, __) => PublicErrorView(
-              message: 'Impossible de charger les partenariats',
+              message: 'Impossible de charger les accords',
               icon: Icons.handshake_outlined,
               onRetry: _refresh,
             ),

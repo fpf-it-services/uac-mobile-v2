@@ -1,3 +1,28 @@
+class ProjectMember {
+  const ProjectMember({
+    required this.id,
+    required this.fullName,
+    required this.email,
+  });
+
+  final int id;
+  final String fullName;
+  final String email;
+
+  String get initials {
+    final parts = fullName.trim().split(' ');
+    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    if (parts[0].isNotEmpty) return parts[0][0].toUpperCase();
+    return '?';
+  }
+
+  factory ProjectMember.fromJson(Map<String, dynamic> json) => ProjectMember(
+        id: json['id'] as int,
+        fullName: json['full_name'] as String? ?? json['email'] as String? ?? '',
+        email: json['email'] as String? ?? '',
+      );
+}
+
 class ProjectComment {
   const ProjectComment({
     required this.id,
@@ -140,11 +165,15 @@ class Project {
     this.partnershipTitle,
     this.partnershipId,
     this.entityName,
+    this.beneficiaryEntityId,
+    this.beneficiaryEntityName,
     this.creatorName,
     this.memberCount,
     this.activityCount,
     this.successRate,
     this.tags = const [],
+    this.tagIds = const [],
+    this.membersData = const [],
     this.activities = const [],
     this.comments = const [],
     this.files = const [],
@@ -169,11 +198,15 @@ class Project {
   final String? partnershipTitle;
   final int? partnershipId;
   final String? entityName;
+  final int? beneficiaryEntityId;
+  final String? beneficiaryEntityName;
   final String? creatorName;
   final int? memberCount;
   final int? activityCount;
   final double? successRate;
   final List<String> tags;
+  final List<int> tagIds;
+  final List<ProjectMember> membersData;
   final List<ProjectActivity> activities;
   final List<ProjectComment> comments;
   final List<ProjectFile> files;
@@ -184,51 +217,61 @@ class Project {
   List<ProjectComment> get projectComments =>
       comments.where((c) => c.activityId == null).toList();
 
-  factory Project.fromJson(Map<String, dynamic> json) => Project(
-        id: json['id'] as int,
-        title: json['title'] as String? ?? '',
-        status: json['status'] as String? ?? '',
-        startDate: DateTime.tryParse(json['start_date'] as String? ?? '') ??
-            DateTime.now(),
-        endDate: json['end_date'] != null
-            ? DateTime.tryParse(json['end_date'] as String)
-            : null,
-        number: json['number'] as String?,
-        slug: json['slug'] as String?,
-        description: json['description'] as String?,
-        objectives: json['objectives'] as String?,
-        coordinator: json['coordinator'] as String?,
-        donorOrPtf: json['donor_or_ptf'] as String?,
-        amount: (json['amount'] as num?)?.toDouble(),
-        currency: json['currency'] as String?,
-        amountXof: (json['amount_xof'] as num?)?.toDouble(),
-        duration: json['duration'] as int?,
-        partnershipTitle: json['partnership_title'] as String?,
-        partnershipId: json['partnership'] as int?,
-        entityName: json['entity_name'] as String?,
-        creatorName: json['creator_name'] as String?,
-        memberCount: json['member_count'] as int?,
-        activityCount: json['activity_count'] as int?,
-        successRate: (json['success_rate'] as num?)?.toDouble(),
-        tags: ((json['tags_data'] as List<dynamic>?) ??
-                (json['tags'] as List<dynamic>?) ??
-                [])
-            .map((e) => e is Map ? (e['name']?.toString() ?? '') : e.toString())
-            .where((t) => t.isNotEmpty)
-            .toList(),
-        activities: ((json['activities'] as List<dynamic>?) ?? [])
-            .map((e) => ProjectActivity.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        comments: ((json['comments'] as List<dynamic>?) ?? [])
-            .map((e) => ProjectComment.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        files: ((json['files'] as List<dynamic>?) ?? [])
-            .map((e) => ProjectFile.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        createdAt: json['created_at'] != null
-            ? DateTime.tryParse(json['created_at'] as String)
-            : null,
-      );
+  factory Project.fromJson(Map<String, dynamic> json) {
+    final tagsData = (json['tags_data'] as List<dynamic>?) ?? [];
+    return Project(
+      id: json['id'] as int,
+      title: json['title'] as String? ?? '',
+      status: json['status'] as String? ?? '',
+      startDate: DateTime.tryParse(json['start_date'] as String? ?? '') ??
+          DateTime.now(),
+      endDate: json['end_date'] != null
+          ? DateTime.tryParse(json['end_date'] as String)
+          : null,
+      number: json['number'] as String?,
+      slug: json['slug'] as String?,
+      description: json['description'] as String?,
+      objectives: json['objectives'] as String?,
+      coordinator: json['coordinator'] as String?,
+      donorOrPtf: json['donor_or_ptf'] as String?,
+      amount: (json['amount'] as num?)?.toDouble(),
+      currency: json['currency'] as String?,
+      amountXof: (json['amount_xof'] as num?)?.toDouble(),
+      duration: json['duration'] as int?,
+      partnershipTitle: json['partnership_title'] as String?,
+      partnershipId: json['partnership'] as int?,
+      entityName: json['entity_name'] as String?,
+      beneficiaryEntityId: json['beneficiary_entity'] as int?,
+      beneficiaryEntityName: json['beneficiary_entity_name'] as String?,
+      creatorName: json['creator_name'] as String?,
+      memberCount: json['member_count'] as int?,
+      activityCount: json['activity_count'] as int?,
+      successRate: (json['success_rate'] as num?)?.toDouble(),
+      tags: tagsData
+          .map((e) => e is Map ? (e['name']?.toString() ?? '') : e.toString())
+          .where((t) => t.isNotEmpty)
+          .toList(),
+      tagIds: tagsData
+          .map((e) => e is Map ? (e['id'] as int? ?? 0) : 0)
+          .where((id) => id > 0)
+          .toList(),
+      membersData: ((json['members_data'] as List<dynamic>?) ?? [])
+          .map((e) => ProjectMember.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      activities: ((json['activities'] as List<dynamic>?) ?? [])
+          .map((e) => ProjectActivity.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      comments: ((json['comments'] as List<dynamic>?) ?? [])
+          .map((e) => ProjectComment.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      files: ((json['files'] as List<dynamic>?) ?? [])
+          .map((e) => ProjectFile.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String)
+          : null,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,

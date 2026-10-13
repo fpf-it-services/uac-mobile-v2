@@ -45,9 +45,13 @@ class PartnerCollectionService {
   }
 
   Future<void> approveForm(int id) async {
-    await _client.patch(
-      '${ApiConstants.partnerCollectionForms}$id/',
-      body: {'status': 'approved'},
+    await _client.post('${ApiConstants.partnerCollectionForms}$id/validate/');
+  }
+
+  Future<void> rejectForm(int id, {String reason = ''}) async {
+    await _client.post(
+      '${ApiConstants.partnerCollectionForms}$id/reject/',
+      body: {'reason': reason},
     );
   }
 

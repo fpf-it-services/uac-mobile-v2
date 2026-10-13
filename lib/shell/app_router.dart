@@ -69,6 +69,7 @@ import 'package:uac_app/features/profile/screens/change_password_screen.dart';
 import 'package:uac_app/features/help/screens/quick_help_screen.dart';
 import 'package:uac_app/features/help/screens/user_manual_screen.dart';
 import 'package:uac_app/features/settings/screens/settings_screen.dart';
+import 'package:uac_app/features/admin/screens/email_config_screen.dart';
 
 // ─── Provider ──────────────────────────────────────────────────────────────
 
@@ -94,27 +95,47 @@ class _RouterNotifier extends ChangeNotifier {
   final Ref _ref;
 
   String? _redirect(BuildContext context, GoRouterState state) {
+    final auth = _ref.read(authProvider);
+    return resolveRedirect(
+      location: state.matchedLocation,
+      forceUpdate: _ref.read(forceUpdateProvider),
+      authIsLoading: auth.isLoading,
+      isAuthenticated: auth.valueOrNull?.isAuthenticated ?? false,
+      role: auth.valueOrNull?.user?.role,
+      splashComplete: _ref.read(splashCompleteProvider),
+    );
+  }
+}
+
+// ─── Logique de redirection (pure, testable) ────────────────────────────────
+
+/// Décide de la destination d'une navigation à partir de l'état applicatif.
+///
+/// Fonction pure : aucune dépendance au BuildContext ni aux providers, pour que
+/// les gardes par rôle soient couvertes exhaustivement par les tests.
+String? resolveRedirect({
+  required String location,
+  required bool forceUpdate,
+  required bool authIsLoading,
+  required bool isAuthenticated,
+  required String? role,
+  required bool splashComplete,
+}) {
     // Force update takes priority over everything.
-    final forceUpdate = _ref.read(forceUpdateProvider);
     if (forceUpdate) {
-      return state.matchedLocation == '/update-required'
-          ? null
-          : '/update-required';
+      return location == '/update-required' ? null : '/update-required';
     }
 
     // Auth guard
-    final auth = _ref.read(authProvider);
-    if (auth.isLoading) return null;
+    if (authIsLoading) return null;
 
-    final isAuthenticated = auth.valueOrNull?.isAuthenticated ?? false;
-    final loc = state.matchedLocation;
+    final loc = location;
     final isAuthRoute = loc.startsWith('/login') ||
         loc.startsWith('/otp') ||
         loc.startsWith('/forgot-password') ||
         loc.startsWith('/reset-password');
 
     final isPublicRoute = loc.startsWith('/public') || loc == '/splash' || loc == '/ai-chat';
-    final splashComplete = _ref.read(splashCompleteProvider);
 
     if (!splashComplete) {
       return loc == '/splash' ? null : '/splash';
@@ -127,13 +148,13 @@ class _RouterNotifier extends ChangeNotifier {
 
     // partenaire_national : redirige le dashboard vers son espace dédié
     if (isAuthenticated && loc == '/' &&
-        auth.valueOrNull?.user?.role == 'partenaire_national') {
+        role == 'partenaire_national') {
       return '/partner-dashboard';
     }
 
     // Admin guard: /admin/* requires admin-like roles
     if (loc.startsWith('/admin')) {
-      final role = auth.valueOrNull?.user?.role ?? '';
+      final r = role ?? '';
       const adminLikeRoles = {
         'admin', 'super_admin',
         'admin_national', 'admin_international',
@@ -141,18 +162,19 @@ class _RouterNotifier extends ChangeNotifier {
         'charge_cooperation_international',
         'charge_cooperation_entite',
       };
-      if (!adminLikeRoles.contains(role)) return '/';
+      if (!adminLikeRoles.contains(r)) return '/';
 
       const superAdminOnlyRoutes = ['/admin/stats', '/admin/audit',
-        '/admin/agreement-categories', '/admin/partner-categories'];
+        '/admin/agreement-categories', '/admin/partner-categories',
+        '/admin/email-config'];
       if (superAdminOnlyRoutes.any((r) => loc.startsWith(r))) {
-        if (role != 'super_admin' && role != 'admin') return '/';
+        if (r != 'super_admin' && r != 'admin') return '/';
       }
 
       const nationalOnlyRoutes = ['/admin/national-partner-accounts', '/admin/national-stats'];
       if (nationalOnlyRoutes.any((r) => loc.startsWith(r))) {
         const nationalRoles = {'charge_cooperation_national', 'admin_national', 'super_admin', 'admin'};
-        if (!nationalRoles.contains(role)) return '/';
+        if (!nationalRoles.contains(r)) return '/';
       }
 
       const internationalOnlyRoutes = ['/admin/international-users', '/admin/international-stats'];
@@ -161,43 +183,42 @@ class _RouterNotifier extends ChangeNotifier {
           'charge_cooperation_international', 'charge_cooperation_entite',
           'admin_international', 'super_admin', 'admin',
         };
-        if (!intlRoles.contains(role)) return '/';
+        if (!intlRoles.contains(r)) return '/';
       }
 
       // Collections : scope national uniquement
       if (loc.startsWith('/admin/partner-collection-forms')) {
         const natRoles = {'charge_cooperation_national', 'admin_national', 'super_admin', 'admin'};
-        if (!natRoles.contains(role)) return '/';
+        if (!natRoles.contains(r)) return '/';
       }
     }
 
     // Guard /reports/annual : scope international uniquement
     if (loc.startsWith('/reports/annual')) {
-      final role = auth.valueOrNull?.user?.role ?? '';
+      final r = role ?? '';
       const annualReportRoles = {
         'super_admin', 'admin',
         'admin_international',
         'charge_cooperation_international',
         'charge_cooperation_entite',
       };
-      if (!annualReportRoles.contains(role)) return '/';
+      if (!annualReportRoles.contains(r)) return '/';
     }
 
     // Guard /my-projects : porteur_projets uniquement
     if (loc.startsWith('/my-projects')) {
-      final role = auth.valueOrNull?.user?.role ?? '';
-      if (role != 'porteur_projets') return '/';
+      final r = role ?? '';
+      if (r != 'porteur_projets') return '/';
     }
 
     // Guard /partner-collection : partenaire_national (et admin_national pour l'admin)
     if (loc.startsWith('/partner-collection')) {
-      final role = auth.valueOrNull?.user?.role ?? '';
+      final r = role ?? '';
       const allowed = {'partenaire_national', 'admin_national', 'charge_cooperation_national', 'super_admin', 'admin'};
-      if (!allowed.contains(role)) return '/';
+      if (!allowed.contains(r)) return '/';
     }
 
     return null;
-  }
 }
 
 // ─── Routes ─────────────────────────────────────────────────────────────────
@@ -212,14 +233,7 @@ final _routes = <RouteBase>[
   // ── Force update (no shell) ────────────────────
   GoRoute(
     path: '/update-required',
-    builder: (_, state) {
-      final extra = state.extra as Map<String, dynamic>? ?? {};
-      return UpdateRequiredScreen(
-        version: extra['version'] as String? ?? '',
-        downloadUrl: extra['downloadUrl'] as String? ?? '',
-        releaseNotes: extra['releaseNotes'] as String? ?? '',
-      );
-    },
+    builder: (_, _) => const UpdateRequiredScreen(),
   ),
 
   // ── Auth (no shell) ────────────────────────────
@@ -333,6 +347,7 @@ final _routes = <RouteBase>[
       GoRoute(path: '/admin/national-partner-accounts', builder: (_, _) => const NationalPartnerAccountsScreen()),
       GoRoute(path: '/admin/international-stats', builder: (_, _) => const InternationalStatsScreen()),
       GoRoute(path: '/admin/international-users', builder: (_, _) => const InternationalUsersManagementScreen()),
+      GoRoute(path: '/admin/email-config', builder: (_, _) => const EmailConfigScreen()),
 
       // Tools
       GoRoute(path: '/ai-chat', builder: (_, _) => const AiChatScreen()),

@@ -46,7 +46,6 @@ class _PartnershipFormScreenState
   bool _saving = false;
   final List<PlatformFile> _selectedDocuments = [];
 
-  int? _selectedCountryId;
   int? _selectedTypeId;
   int? _selectedParentId;
   List<int> _selectedDomainIds = [];
@@ -66,7 +65,6 @@ class _PartnershipFormScreenState
     _endDate = p?.endDate;
     _signatureDate = p?.signatureDate;
     _autoRenewal = p?.autoRenewal ?? false;
-    _selectedCountryId = p?.countryId;
     _selectedTypeId = p?.typeId;
     _selectedParentId = p?.parentPartnershipId;
     _selectedDomainIds = List.from(p?.domainIds ?? []);
@@ -91,10 +89,6 @@ class _PartnershipFormScreenState
 
   Future<void> _save(PartnershipFilterData filterData) async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedCountryId == null) {
-      _snack('Veuillez sélectionner un pays');
-      return;
-    }
     if (_selectedTypeId == null) {
       _snack('Veuillez sélectionner un type');
       return;
@@ -121,7 +115,6 @@ class _PartnershipFormScreenState
       'description': _descCtrl.text.trim(),
       'status': _status,
       'cooperation_type': cooperationType,
-      'country': _selectedCountryId,
       'type': _selectedTypeId,
       'start_date':
           '${_startDate!.year}-${_padZ(_startDate!.month)}-${_padZ(_startDate!.day)}',
@@ -202,16 +195,21 @@ class _PartnershipFormScreenState
       ),
     );
     if (res == null || res.trim().isEmpty) return null;
+    if (!mounted) return null;
 
+    // Capturer le root navigator (showDialog pousse sur le root navigator par défaut)
+    final nav = Navigator.of(context, rootNavigator: true);
     showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
+    // Laisser le dialog se pousher avant l'appel réseau
+    await Future.microtask(() {});
     try {
       final service = ref.read(partnershipServiceProvider);
       final newObj = await service.createObject(res.trim());
-      if (mounted) Navigator.pop(context);
+      if (mounted) nav.pop();
       _snack('Objet créé avec succès');
       return newObj;
     } catch (e) {
-      if (mounted) Navigator.pop(context);
+      if (mounted) nav.pop();
       _snack('Erreur: $e', error: true);
       return null;
     }
@@ -413,26 +411,9 @@ class _PartnershipFormScreenState
             icon: Icons.category_outlined,
             title: 'Classification',
             children: [
+              // Ligne 1 : Type | Domaines | Accord parent
               Row(
                 children: [
-                  Expanded(
-                    child: DropdownButtonFormField<int>(
-                      initialValue: fd.countries.any((c) => c.id == _selectedCountryId)
-                          ? _selectedCountryId
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Pays *',
-                        prefixIcon: Icon(Icons.flag_outlined),
-                      ),
-                      isExpanded: true,
-                      items: fd.countries
-                          .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
-                          .toList(),
-                      onChanged: (v) => setState(() => _selectedCountryId = v),
-                      validator: (v) => v == null ? 'Pays requis' : null,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
                   Expanded(
                     child: DropdownButtonFormField<int>(
                       initialValue: fd.types.any((t) => t.id == _selectedTypeId)
@@ -450,22 +431,44 @@ class _PartnershipFormScreenState
                       validator: (v) => v == null ? 'Type requis' : null,
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _MultiSelectField(
+                      label: 'Domaines',
+                      count: _selectedDomainIds.length,
+                      onTap: () => _showMultiSelect(
+                        title: 'Domaines',
+                        options: fd.domains.where((d) => d.id != null).toList(),
+                        selectedIds: _selectedDomainIds,
+                        idOf: (d) => d.id!,
+                        labelOf: (d) => d.name,
+                        onConfirm: (ids) => _selectedDomainIds = ids,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<int>(
+                      initialValue: fd.partnerships.any((p) => p.id == _selectedParentId)
+                          ? _selectedParentId
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: 'Accord parent (optionnel)',
+                        prefixIcon: Icon(Icons.account_tree_outlined),
+                      ),
+                      isExpanded: true,
+                      items: [
+                        const DropdownMenuItem<int>(value: null, child: Text('Aucun')),
+                        ...fd.partnerships.map((p) =>
+                            DropdownMenuItem(value: p.id, child: Text(p.title))),
+                      ],
+                      onChanged: (v) => setState(() => _selectedParentId = v),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
-              _MultiSelectField(
-                label: 'Domaines',
-                count: _selectedDomainIds.length,
-                onTap: () => _showMultiSelect(
-                  title: 'Domaines',
-                  options: fd.domains.where((d) => d.id != null).toList(),
-                  selectedIds: _selectedDomainIds,
-                  idOf: (d) => d.id!,
-                  labelOf: (d) => d.name,
-                  onConfirm: (ids) => _selectedDomainIds = ids,
-                ),
-              ),
-              const SizedBox(height: 16),
+              // Ligne 2 : Objets | Partenaires
               Row(
                 children: [
                   Expanded(
@@ -483,7 +486,7 @@ class _PartnershipFormScreenState
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: _MultiSelectField(
                       label: 'Partenaires *',
@@ -502,25 +505,6 @@ class _PartnershipFormScreenState
                   ),
                 ],
               ),
-              if (fd.partnerships.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                DropdownButtonFormField<int>(
-                  initialValue: fd.partnerships.any((p) => p.id == _selectedParentId)
-                      ? _selectedParentId
-                      : null,
-                  decoration: const InputDecoration(
-                    labelText: 'Accord parent (optionnel)',
-                    prefixIcon: Icon(Icons.account_tree_outlined),
-                  ),
-                  isExpanded: true,
-                  items: [
-                    const DropdownMenuItem<int>(value: null, child: Text('Aucun')),
-                    ...fd.partnerships.map((p) =>
-                        DropdownMenuItem(value: p.id, child: Text(p.title))),
-                  ],
-                  onChanged: (v) => setState(() => _selectedParentId = v),
-                ),
-              ],
             ],
           ),
           const SizedBox(height: 16),
@@ -545,7 +529,7 @@ class _PartnershipFormScreenState
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: InkWell(
                       onTap: () => _pickDate(false),
@@ -559,7 +543,7 @@ class _PartnershipFormScreenState
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       initialValue: _status,
@@ -570,37 +554,42 @@ class _PartnershipFormScreenState
                       items: const [
                         DropdownMenuItem(value: 'actif', child: Text('Actif')),
                         DropdownMenuItem(value: 'inactif', child: Text('Inactif')),
-                        DropdownMenuItem(value: 'suspendu', child: Text('Suspendu')),
+                        DropdownMenuItem(value: 'tacite_reconduction', child: Text('Tacite Reconduction')),
                       ],
                       onChanged: (v) => setState(() => _status = v ?? 'actif'),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: InkWell(
+                      onTap: _pickSignatureDate,
+                      borderRadius: BorderRadius.circular(8),
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Date de signature',
+                          prefixIcon: Icon(Icons.draw_outlined),
+                        ),
+                        child: Text(fmtDate(_signatureDate)),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: _pickSignatureDate,
-                borderRadius: BorderRadius.circular(8),
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Date de signature',
-                    prefixIcon: Icon(Icons.draw_outlined),
-                  ),
-                  child: Text(fmtDate(_signatureDate)),
-                ),
-              ),
               const SizedBox(height: 8),
-              CheckboxListTile(
-                title: const Text('Reconduction automatique'),
-                subtitle: const Text(
-                  'Le partenariat sera reconduit automatiquement à expiration',
-                  style: TextStyle(fontSize: 12),
+              Material(
+                color: Colors.transparent,
+                child: CheckboxListTile(
+                  title: const Text('Reconduction automatique'),
+                  subtitle: const Text(
+                    'Le partenariat sera reconduit automatiquement à expiration',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  value: _autoRenewal,
+                  onChanged: (v) => setState(() => _autoRenewal = v ?? false),
+                  activeColor: AppColors.primary,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
                 ),
-                value: _autoRenewal,
-                onChanged: (v) => setState(() => _autoRenewal = v ?? false),
-                activeColor: AppColors.primary,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
               ),
             ],
           ),

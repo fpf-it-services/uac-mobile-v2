@@ -157,7 +157,7 @@ class _AgreementsListPanel extends ConsumerWidget {
   }
 }
 
-// ─── Grouped list — year as primary, collapsible ──────────────────────────────
+// ─── Grouped list — year primary, type secondary, both collapsible ────────────
 
 class _GroupedAgreementList extends StatefulWidget {
   const _GroupedAgreementList({
@@ -175,11 +175,28 @@ class _GroupedAgreementList extends StatefulWidget {
 }
 
 class _GroupedAgreementListState extends State<_GroupedAgreementList> {
-  final Set<int> _collapsed = {};
+  final Set<int> _collapsedYears = {};
+  final Set<String> _collapsedTypeKeys = {};
+
+  String _typeKey(int year, String typeName) => '$year:$typeName';
+
+  static Map<int, Map<String, List<Agreement>>> _group(List<Agreement> list) {
+    final result = <int, Map<String, List<Agreement>>>{};
+    for (final a in list) {
+      final year = a.signedDate?.year ?? 0;
+      final type = (a.categoryName?.isNotEmpty == true)
+          ? a.categoryName!
+          : 'Non catégorisé';
+      result.putIfAbsent(year, () => {});
+      result[year]!.putIfAbsent(type, () => []);
+      result[year]![type]!.add(a);
+    }
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final grouped = _groupByYear(widget.agreements);
+    final grouped = _group(widget.agreements);
     final years = grouped.keys.toList()
       ..sort((a, b) {
         if (a == 0) return 1;
@@ -189,40 +206,57 @@ class _GroupedAgreementListState extends State<_GroupedAgreementList> {
 
     final items = <Widget>[];
     for (final year in years) {
-      final isCollapsed = _collapsed.contains(year);
+      final yearData = grouped[year]!;
+      final totalCount =
+          yearData.values.fold(0, (sum, list) => sum + list.length);
+      final isYearCollapsed = _collapsedYears.contains(year);
+
       items.add(_YearHeader(
         year: year,
-        count: grouped[year]!.length,
-        isCollapsed: isCollapsed,
+        count: totalCount,
+        isCollapsed: isYearCollapsed,
         onToggle: () => setState(() {
-          if (isCollapsed) {
-            _collapsed.remove(year);
+          if (isYearCollapsed) {
+            _collapsedYears.remove(year);
           } else {
-            _collapsed.add(year);
+            _collapsedYears.add(year);
           }
         }),
       ));
-      if (!isCollapsed) {
-        for (final a in grouped[year]!) {
-          items.add(_AgreementRow(
-            agreement: a,
-            isSelected: widget.selected?.id == a.id,
-            onTap: () => widget.onSelect(a),
+
+      if (!isYearCollapsed) {
+        final types = yearData.keys.toList()..sort();
+        for (final typeName in types) {
+          final typeKey = _typeKey(year, typeName);
+          final isTypeCollapsed = _collapsedTypeKeys.contains(typeKey);
+          final typeAgreements = yearData[typeName]!;
+
+          items.add(_TypeSubheader(
+            typeName: typeName,
+            count: typeAgreements.length,
+            isCollapsed: isTypeCollapsed,
+            onToggle: () => setState(() {
+              if (isTypeCollapsed) {
+                _collapsedTypeKeys.remove(typeKey);
+              } else {
+                _collapsedTypeKeys.add(typeKey);
+              }
+            }),
           ));
+
+          if (!isTypeCollapsed) {
+            for (final a in typeAgreements) {
+              items.add(_AgreementRow(
+                agreement: a,
+                isSelected: widget.selected?.id == a.id,
+                onTap: () => widget.onSelect(a),
+              ));
+            }
+          }
         }
       }
     }
     return ListView(children: items);
-  }
-
-  static Map<int, List<Agreement>> _groupByYear(List<Agreement> list) {
-    final result = <int, List<Agreement>>{};
-    for (final a in list) {
-      final year = a.signedDate?.year ?? 0;
-      result.putIfAbsent(year, () => []);
-      result[year]!.add(a);
-    }
-    return result;
   }
 }
 
@@ -279,6 +313,59 @@ class _YearHeader extends StatelessWidget {
   }
 }
 
+class _TypeSubheader extends StatelessWidget {
+  const _TypeSubheader({
+    required this.typeName,
+    required this.count,
+    required this.isCollapsed,
+    required this.onToggle,
+  });
+
+  final String typeName;
+  final int count;
+  final bool isCollapsed;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onToggle,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(24, 6, 12, 6),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(80),
+        child: Row(
+          children: [
+            const Icon(Icons.folder_outlined, size: 13, color: AppColors.onSurfaceMuted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                typeName,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurfaceMuted,
+                    ),
+              ),
+            ),
+            Text(
+              '$count',
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: AppColors.muted),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              isCollapsed ? Icons.chevron_right : Icons.expand_more,
+              size: 14,
+              color: AppColors.muted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _AgreementRow extends StatelessWidget {
   const _AgreementRow({
     required this.agreement,
@@ -297,8 +384,6 @@ class _AgreementRow extends StatelessWidget {
         return 'INTL.';
       case 'nationale':
         return 'NAT.';
-      case 'regionale':
-        return 'RÉG.';
       default:
         return type.toUpperCase();
     }

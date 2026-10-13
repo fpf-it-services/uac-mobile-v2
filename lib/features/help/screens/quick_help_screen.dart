@@ -112,9 +112,9 @@ class _QuickHelpScreenState extends ConsumerState<QuickHelpScreen> {
     _HelpSection(
       icon: Icons.handshake_outlined,
       color: AppColors.primary,
-      title: 'Partenariats',
+      title: 'Accords',
       items: [
-        'Consultez la liste des partenariats depuis l\'onglet "Partenariats".',
+        'Consultez la liste des accords depuis l\'onglet "Accords".',
         'Cliquez sur un partenariat pour voir ses détails, accords et projets associés.',
         'Utilisez les filtres (type, scope, statut) pour affiner votre recherche.',
         'Le bouton "+" permet d\'ajouter un nouveau partenariat (si vous avez les droits).',
@@ -125,7 +125,7 @@ class _QuickHelpScreenState extends ConsumerState<QuickHelpScreen> {
       color: Color(0xFF8B5CF6),
       title: 'Projets',
       items: [
-        'Les projets sont liés à des partenariats existants.',
+        'Les projets sont liés à des accords existants.',
         'Vous pouvez filtrer par statut (en cours, terminé, suspendu).',
         'Les porteurs de projets peuvent soumettre de nouvelles demandes.',
         'Les chargés de coopération valident et suivent l\'avancement.',
@@ -136,7 +136,7 @@ class _QuickHelpScreenState extends ConsumerState<QuickHelpScreen> {
       color: Color(0xFF0EA5E9),
       title: 'Accords',
       items: [
-        'Les accords sont attachés à des partenariats.',
+        'Les accords sont attachés à des accords.',
         'Vous pouvez télécharger les modèles d\'accords depuis l\'espace public.',
         'Pour soumettre un accord signé, utilisez le bouton "Nouveau accord".',
         'Les accords peuvent être en brouillon, soumis ou approuvés.',

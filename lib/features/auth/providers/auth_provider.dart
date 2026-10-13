@@ -143,8 +143,10 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   Future<void> updateProfile(Map<String, dynamic> data) async {
     final service = ref.read(authServiceProvider);
     final profileJson = await service.updateProfile(data);
+    // Ignorer si la réponse n'est pas un vrai profil (ex: OTP_REQUIRED sans données)
+    if (profileJson['id'] == null && profileJson['email'] == null) return;
     final fullUser = AppUser.fromJson(profileJson);
-    
+
     if (state.valueOrNull?.isAuthenticated == true) {
       state = AsyncData(AuthState(
         isAuthenticated: true,

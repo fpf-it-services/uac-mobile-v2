@@ -115,243 +115,189 @@ class _EntitiesManagementScreenState extends ConsumerState<EntitiesManagementScr
     }).toList();
   }
 
-  void _showEntityDialog({UacEntity? entity}) {
+  Future<void> _showEntityDialog({UacEntity? entity}) async {
     final nameController = TextEditingController(text: entity?.name ?? '');
     final descController = TextEditingController(text: entity?.description ?? '');
     final formKey = GlobalKey<FormState>();
 
-    showDialog(
+    bool saving = false;
+    await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(
-              entity == null ? Icons.business : Icons.edit,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 8),
-            Text(entity == null ? 'Nouvelle Entité' : 'Modifier Entité'),
-          ],
-        ),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) {
+          return AlertDialog(
+            title: Row(
               children: [
-                TextFormField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: 'Nom de l\'entité *',
-                    hintText: 'Ex: Faculté des Sciences',
-                    prefixIcon: const Icon(Icons.business),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Le nom est obligatoire';
-                    }
-                    return null;
-                  },
-                  textCapitalization: TextCapitalization.words,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: descController,
-                  decoration: InputDecoration(
-                    labelText: 'Description (optionnel)',
-                    hintText: 'Ex: FSA - Faculté des Sciences Agronomiques',
-                    prefixIcon: const Icon(Icons.description),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                ),
+                Icon(entity == null ? Icons.business : Icons.edit, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Text(entity == null ? 'Nouvelle Entité' : 'Modifier Entité'),
               ],
             ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-
-              final name = nameController.text.trim();
-              final description = descController.text.trim();
-              final scaffoldContext = this.context;
-              Navigator.pop(context);
-
-              showDialog(
-                context: scaffoldContext,
-                barrierDismissible: false,
-                builder: (context) => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-              );
-
-              try {
-                final service = ref.read(_entityServiceProvider);
-                if (entity == null) {
-                  await service.create({
-                    'name': name,
-                    'description': description.isEmpty ? null : description,
-                  });
-                } else {
-                  await service.update(entity.slug, {
-                    'name': name,
-                    'description': description.isEmpty ? null : description,
-                  });
-                }
-
-                if (scaffoldContext.mounted) {
-                  Navigator.pop(scaffoldContext); // close loader
-                  await _loadEntities();
-                  ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        entity == null ? 'Entité créée avec succès' : 'Entité modifiée avec succès',
+            content: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: nameController,
+                      decoration: InputDecoration(
+                        labelText: "Nom de l'entité *",
+                        hintText: 'Ex: Faculté des Sciences',
+                        prefixIcon: const Icon(Icons.business),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      backgroundColor: AppColors.success,
+                      validator: (v) => v == null || v.trim().isEmpty ? 'Le nom est obligatoire' : null,
+                      textCapitalization: TextCapitalization.words,
                     ),
-                  );
-                }
-              } catch (e) {
-                if (scaffoldContext.mounted) {
-                  Navigator.pop(scaffoldContext); // close loader
-                  ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-                    SnackBar(
-                      content: Text(e.toString()),
-                      backgroundColor: AppColors.error,
-                      duration: const Duration(seconds: 4),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: descController,
+                      decoration: InputDecoration(
+                        labelText: 'Description (optionnel)',
+                        hintText: 'Ex: FSA - Faculté des Sciences Agronomiques',
+                        prefixIcon: const Icon(Icons.description),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      maxLines: 3,
+                      textCapitalization: TextCapitalization.sentences,
                     ),
-                  );
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+                  ],
+                ),
+              ),
             ),
-            child: Text(entity == null ? 'Créer' : 'Modifier'),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.pop(ctx),
+                child: const Text('Annuler'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        if (!formKey.currentState!.validate()) return;
+                        setS(() => saving = true);
+                        try {
+                          final service = ref.read(_entityServiceProvider);
+                          final name = nameController.text.trim();
+                          final desc = descController.text.trim();
+                          if (entity == null) {
+                            await service.create({'name': name, if (desc.isNotEmpty) 'description': desc});
+                          } else {
+                            await service.update(entity.slug, {'name': name, 'description': desc.isEmpty ? null : desc});
+                          }
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await _loadEntities();
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(entity == null ? 'Entité créée avec succès' : 'Entité modifiée avec succès'),
+                              backgroundColor: AppColors.success,
+                            ));
+                          }
+                        } catch (e) {
+                          setS(() => saving = false);
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                              content: Text(e.toString()),
+                              backgroundColor: AppColors.error,
+                              duration: const Duration(seconds: 4),
+                            ));
+                          }
+                        }
+                      },
+                child: saving
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : Text(entity == null ? 'Créer' : 'Modifier'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  void _deleteEntity(UacEntity entity) {
-    showDialog(
+  Future<void> _deleteEntity(UacEntity entity) async {
+    bool deleting = false;
+    await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning, color: Colors.red),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Confirmer la suppression',
-                overflow: TextOverflow.ellipsis,
-              ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) {
+          return AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.warning, color: Colors.red),
+                SizedBox(width: 8),
+                Expanded(child: Text('Confirmer la suppression', overflow: TextOverflow.ellipsis)),
+              ],
             ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Voulez-vous vraiment supprimer cette entité ?'),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red.withOpacity(0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.business, color: Colors.red),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      entity.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Voulez-vous vraiment supprimer cette entité ?'),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Cette action est irréversible.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final scaffoldContext = this.context;
-              Navigator.pop(context);
-
-              showDialog(
-                context: scaffoldContext,
-                barrierDismissible: false,
-                builder: (context) => const Center(
-                  child: CircularProgressIndicator(),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.business, color: Colors.red),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(entity.name, style: const TextStyle(fontWeight: FontWeight.bold))),
+                    ],
+                  ),
                 ),
-              );
-
-              try {
-                final service = ref.read(_entityServiceProvider);
-                await service.delete(entity.slug);
-
-                if (scaffoldContext.mounted) {
-                  Navigator.pop(scaffoldContext); // Fermer le loader
-                  await _loadEntities();
-                  ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-                    const SnackBar(
-                      content: Text('Entité supprimée avec succès'),
-                      backgroundColor: AppColors.success,
-                    ),
-                  );
-                }
-              } catch (e) {
-                if (scaffoldContext.mounted) {
-                  Navigator.pop(scaffoldContext); // Fermer le loader
-                  ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-                    SnackBar(
-                      content: Text(e.toString()),
-                      backgroundColor: AppColors.error,
-                      duration: const Duration(seconds: 4),
-                    ),
-                  );
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
+                const SizedBox(height: 8),
+                const Text('Cette action est irréversible.', style: TextStyle(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic)),
+              ],
             ),
-            child: const Text('Supprimer'),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: deleting ? null : () => Navigator.pop(ctx),
+                child: const Text('Annuler'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
+                onPressed: deleting
+                    ? null
+                    : () async {
+                        setS(() => deleting = true);
+                        try {
+                          await ref.read(_entityServiceProvider).delete(entity.slug);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await _loadEntities();
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text('Entité supprimée avec succès'),
+                              backgroundColor: AppColors.success,
+                            ));
+                          }
+                        } catch (e) {
+                          setS(() => deleting = false);
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                              content: Text(e.toString()),
+                              backgroundColor: AppColors.error,
+                              duration: const Duration(seconds: 4),
+                            ));
+                          }
+                        }
+                      },
+                child: deleting
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Text('Supprimer'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

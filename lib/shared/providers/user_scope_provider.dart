@@ -23,9 +23,13 @@ final userCooperationScopeProvider = Provider<String?>((ref) {
 
   // Admins et chargés internationaux
   if (role == 'admin_international' ||
-      role == 'charge_cooperation_international' ||
-      role == 'charge_cooperation_entite') {
+      role == 'charge_cooperation_international') {
     return 'international';
+  }
+
+  // ENTITE : scope both (national + international) → pas de restriction de scope
+  if (role == 'charge_cooperation_entite') {
+    return null;
   }
 
   // Autres rôles : retourner null par défaut

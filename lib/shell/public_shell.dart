@@ -51,7 +51,7 @@ class _PublicShellState extends ConsumerState<PublicShell> with TickerProviderSt
   List<Map<String, dynamic>> _getTabConfigs(bool isNational) {
     return [
       {'icon': Icons.home, 'label': 'Accueil', 'index': 0},
-      {'icon': Icons.handshake, 'label': 'Partenariats', 'index': 1},
+      {'icon': Icons.handshake, 'label': 'Accords', 'index': 1},
       {'icon': Icons.map, 'label': 'Carte', 'index': 2},
       {'icon': Icons.description, 'label': 'Modèles', 'index': 3},
       {'icon': Icons.bar_chart, 'label': 'Stats', 'index': 4},

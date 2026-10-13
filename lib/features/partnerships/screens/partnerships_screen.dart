@@ -49,7 +49,7 @@ class _PartnershipsScreenState extends ConsumerState<PartnershipsScreen> {
     // ── Mobile layout ────────────────────────────────────────────────────────
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Partenariats'),
+        title: const Text('Accords'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -217,7 +217,7 @@ class _PartnershipsMasterDetailState
           child: Column(
             children: [
               _DesktopPanelHeader(
-                title: 'Partenariats',
+                title: 'Accords',
                 onNew: () => context.push('/partnerships/new'),
                 onRefresh: () =>
                     ref.read(partnershipsProvider.notifier).refresh(),
@@ -690,12 +690,9 @@ class _PartnershipDetailHeader extends StatelessWidget {
                       ? AppColors.primary
                       : AppColors.info,
                 ),
-                if (!partnership.isNational) ...[
+                if (partnership.autoRenewal) ...[
                   const SizedBox(width: 8),
-                  _ScopeChip(
-                    label: '${partnership.projectCount} projet(s)',
-                    color: AppColors.muted,
-                  ),
+                  const _ScopeChip(label: '↻ Reconduction auto', color: AppColors.success),
                 ],
               ],
             ),
@@ -752,6 +749,8 @@ class _PartnershipInfoCard extends StatelessWidget {
               _InfoRow(label: 'Date signature', value: _fmt(partnership.signatureDate!)),
             if (partnership.entityName != null)
               _InfoRow(label: 'Entité', value: partnership.entityName!),
+            if (partnership.autoRenewal)
+              const _InfoRow(label: 'Reconduction', value: 'Automatique ↻'),
             if (partnership.contactEmail != null)
               _InfoRow(label: 'Email', value: partnership.contactEmail!),
             if (partnership.website != null)
@@ -981,26 +980,30 @@ class _PartnershipCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _Chip(
-                    label: partnership.isNational ? 'National' : 'International',
-                    color: partnership.isNational
-                        ? AppColors.primary
-                        : AppColors.info,
+                  Flexible(
+                    child: _Chip(
+                      label: partnership.isNational ? 'National' : 'International',
+                      color: partnership.isNational
+                          ? AppColors.primary
+                          : AppColors.info,
+                    ),
                   ),
-                  if (!partnership.isNational) ...[
+                  if (partnership.autoRenewal) ...[
                     const SizedBox(width: 6),
-                    _Chip(
-                      label: '${partnership.projectCount} projet(s)',
-                      color: AppColors.muted,
+                    const Flexible(
+                      child: _Chip(label: '↻ Auto', color: AppColors.success),
                     ),
                   ],
-                  const Spacer(),
-                  Text(
-                    _formatDate(partnership.startDate),
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(color: AppColors.muted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _formatDate(partnership.startDate),
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(color: AppColors.muted),
+                    ),
                   ),
                 ],
               ),
@@ -1033,6 +1036,8 @@ class _Chip extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,

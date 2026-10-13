@@ -6,6 +6,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:uac_app/features/updates/models/app_version.dart';
 
 class VersionService {
+  /// [client] n'est fourni que par les tests : en production on utilise le
+  /// client http global.
+  const VersionService({http.Client? client}) : _client = client;
+
+  final http.Client? _client;
+
   // Not under /api/v1/ — public endpoint, no auth required.
   static const _versionUrl = 'http://72.62.179.222:7999/download/version/';
 
@@ -13,8 +19,8 @@ class VersionService {
     final packageInfo = await PackageInfo.fromPlatform();
     final currentBuild = int.tryParse(packageInfo.buildNumber) ?? 1;
 
-    final response = await http
-        .get(Uri.parse(_versionUrl))
+    final uri = Uri.parse(_versionUrl);
+    final response = await (_client?.get(uri) ?? http.get(uri))
         .timeout(const Duration(seconds: 10));
 
     if (response.statusCode != 200) return null;

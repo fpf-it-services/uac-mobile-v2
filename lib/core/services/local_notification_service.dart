@@ -1,10 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:local_notifier/local_notifier.dart';
 
 final _plugin = FlutterLocalNotificationsPlugin();
 
 Future<void> initLocalNotifications() async {
-  if (!_isSupported) return;
+  if (defaultTargetPlatform == TargetPlatform.windows) {
+    await localNotifier.setup(appName: 'UAC PartnerHub');
+    return;
+  }
+  if (!_isMobileSupported) return;
   const settings = InitializationSettings(
     android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     iOS: DarwinInitializationSettings(),
@@ -16,7 +21,12 @@ Future<void> showLocalNotification({
   required String title,
   required String body,
 }) async {
-  if (!_isSupported) return;
+  if (defaultTargetPlatform == TargetPlatform.windows) {
+    final notification = LocalNotification(title: title, body: body);
+    await localNotifier.notify(notification);
+    return;
+  }
+  if (!_isMobileSupported) return;
   const details = NotificationDetails(
     android: AndroidNotificationDetails(
       'uac_notifications',
@@ -34,8 +44,6 @@ Future<void> showLocalNotification({
   );
 }
 
-// Local notifications are supported on mobile only.
-// On Windows desktop, real-time badge updates via WebSocket are sufficient.
-bool get _isSupported =>
+bool get _isMobileSupported =>
     defaultTargetPlatform == TargetPlatform.android ||
     defaultTargetPlatform == TargetPlatform.iOS;

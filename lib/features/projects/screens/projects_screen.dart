@@ -471,7 +471,7 @@ class _ProjectDetailPanel extends ConsumerWidget {
         exception: e,
         onRetry: () => ref.invalidate(projectDetailProvider(projectSlug)),
       ),
-      data: (p) => _ProjectDetailContent(project: p),
+      data: (p) => _ProjectDetailContent(project: p, slug: projectSlug),
     );
   }
 }
@@ -479,9 +479,10 @@ class _ProjectDetailPanel extends ConsumerWidget {
 // ─── Project detail content (no Scaffold) ────────────────────────────────────
 
 class _ProjectDetailContent extends StatelessWidget {
-  const _ProjectDetailContent({required this.project});
+  const _ProjectDetailContent({required this.project, required this.slug});
 
   final Project project;
+  final String slug;
 
   @override
   Widget build(BuildContext context) {
@@ -496,7 +497,7 @@ class _ProjectDetailContent extends StatelessWidget {
         ),
         const Divider(height: 1),
         Expanded(
-          child: ProjectFullDetail(project: project),
+          child: ProjectFullDetail(project: project, slug: slug),
         ),
       ],
     );

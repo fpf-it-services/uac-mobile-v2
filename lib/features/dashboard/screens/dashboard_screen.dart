@@ -114,7 +114,7 @@ class _DashboardBody extends StatelessWidget {
         // Cards auto-size to their content — no overflow regardless of screen width.
         _statsRow([
           StatCard(
-            label: 'Partenariats',
+            label: 'Accords',
             value: stats.totalPartnerships.toString(),
             icon: Icons.handshake_outlined,
             color: AppColors.primary,

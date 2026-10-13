@@ -71,10 +71,10 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = stats['total_partnerships'] ?? 0;
-    final active = stats['active_partnerships'] ?? 0;
-    final expired = stats['expired_partnerships'] ?? 0;
-    final countries = stats['countries_count'] ?? stats['partner_count'] ?? 0;
+    final total = stats['total'] ?? 0;
+    final active = stats['active'] ?? 0;
+    final expired = stats['inactive'] ?? 0;
+    final countries = stats['countries'] ?? 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -97,7 +97,7 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
-          _SectionTitle('Partenariats récents'),
+          _SectionTitle('Accords récents'),
           const SizedBox(height: 8),
           if (recentPartnerships.isEmpty)
             _EmptyCard('Aucun partenariat international pour l\'instant')
@@ -197,8 +197,8 @@ class _RecentTable extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Expanded(flex: 3, child: Text(p['title'] ?? '', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
-                  Expanded(flex: 2, child: Text(p['partner_name'] ?? '—', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis)),
+                  Expanded(flex: 3, child: Text(p['name'] ?? '', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
+                  Expanded(flex: 2, child: Text(p['country_name'] ?? p['entity_name'] ?? '—', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis)),
                   SizedBox(
                     width: 80,
                     child: Container(

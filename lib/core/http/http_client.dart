@@ -86,16 +86,18 @@ class HttpClient {
 
   dynamic _handleResponse(http.Response response, {bool auth = true}) {
     final status = response.statusCode;
+    // Always decode as UTF-8 to handle accented characters correctly
+    final bodyString = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (status >= 200 && status < 300) {
-      if (response.body.isEmpty) return null;
-      return jsonDecode(response.body);
+      if (bodyString.isEmpty) return null;
+      return jsonDecode(bodyString);
     }
 
     dynamic body;
     try {
-      body = jsonDecode(response.body);
+      body = jsonDecode(bodyString);
     } catch (_) {
-      body = response.body;
+      body = bodyString;
     }
 
     final message = _extractMessage(body, status);

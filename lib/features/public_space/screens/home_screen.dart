@@ -174,27 +174,6 @@ class _PublicHomeScreenState extends ConsumerState<PublicHomeScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.3)),
-                      ),
-                      child: Text(
-                        isNational
-                            ? '🇧🇯 Coopération Nationale'
-                            : '🌍 Coopération Internationale',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                     Text(
                       Breakpoints.isDesktop(context)
                           ? 'Plateforme de Partenariat de l\'UAC'
@@ -307,7 +286,7 @@ class _PublicHomeScreenState extends ConsumerState<PublicHomeScreen>
     final items = [
       _StatItem(
         icon: Icons.handshake,
-        label: 'Partenariats',
+        label: 'Accords',
         value: '${stats['total_partnerships'] ?? stats['partnerships_count'] ?? 0}',
         color: AppColors.primary,
       ),
@@ -336,7 +315,7 @@ class _PublicHomeScreenState extends ConsumerState<PublicHomeScreen>
       mainAxisSpacing: 12,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: isDesktop ? 2.6 : 1.6,
+      childAspectRatio: isDesktop ? 2.0 : 1.5,
       children: items.map((item) => _StatCard(item: item)).toList(),
     );
   }
@@ -344,7 +323,7 @@ class _PublicHomeScreenState extends ConsumerState<PublicHomeScreen>
   Widget _buildStatsPlaceholder(BuildContext context) {
     final isDesktop = Breakpoints.isDesktop(context);
     final items = [
-      const _StatItem(icon: Icons.handshake, label: 'Partenariats', value: '—', color: AppColors.primary),
+      const _StatItem(icon: Icons.handshake, label: 'Accords', value: '—', color: AppColors.primary),
       const _StatItem(icon: Icons.business, label: 'Partenaires', value: '—', color: AppColors.info),
       const _StatItem(icon: Icons.folder_open, label: 'Projets', value: '—', color: Color(0xFF92400E)),
       const _StatItem(icon: Icons.public, label: 'Pays', value: '—', color: AppColors.accent),
@@ -355,7 +334,7 @@ class _PublicHomeScreenState extends ConsumerState<PublicHomeScreen>
       mainAxisSpacing: 12,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: isDesktop ? 2.6 : 1.6,
+      childAspectRatio: isDesktop ? 2.0 : 1.5,
       children: items.map((item) => _StatCard(item: item)).toList(),
     );
   }
@@ -758,14 +737,15 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: item.color.withValues(alpha: 0.1),
-            blurRadius: 8,
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],
@@ -774,35 +754,28 @@ class _StatCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: item.color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(item.icon, color: item.color, size: 18),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              item.value,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: item.color,
               ),
-              const Spacer(),
-              const Icon(Icons.trending_up, color: AppColors.success, size: 14),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            item.value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: item.color,
             ),
           ),
+          const SizedBox(height: 4),
           Text(
             item.label,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
               color: AppColors.onSurfaceMuted,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

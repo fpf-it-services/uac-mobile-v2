@@ -115,7 +115,7 @@ class _KpiSection extends ConsumerWidget {
       data: (stats) => Row(
         children: [
           _KpiChip(
-              label: 'Total partenariats',
+              label: 'Total accords',
               value: '${stats.totalPartnerships}',
               icon: Icons.handshake_outlined,
               color: AppColors.primary),
@@ -209,7 +209,7 @@ class _PartnershipsOverTimeChart extends ConsumerWidget {
   }
 
   Widget _buildContent(BuildContext context, List<Map<String, dynamic>> data) {
-    if (data.isEmpty) return const _EmptyChart(label: 'Évolution des partenariats');
+    if (data.isEmpty) return const _EmptyChart(label: 'Évolution des accords');
 
     // When scope is null (global), show side-by-side national+international bars
     final hasScope = scope == null &&
@@ -268,7 +268,7 @@ class _PartnershipsOverTimeChart extends ConsumerWidget {
     }).toList();
 
     return _ChartCard(
-      title: 'Évolution des partenariats',
+      title: 'Évolution des accords',
       child: Column(
         children: [
           SizedBox(

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uac_app/core/constants/api_constants.dart';
+import 'package:uac_app/core/errors/app_exception.dart';
 import 'package:uac_app/core/http/http_client.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/features/auth/providers/auth_provider.dart';
@@ -14,7 +17,8 @@ class AgreementModelItem {
   final int downloadCount;
   final bool isActive;
   final String? fileUrl;
-  
+  final String? description;
+
   AgreementModelItem({
     required this.id,
     required this.title,
@@ -22,6 +26,7 @@ class AgreementModelItem {
     required this.downloadCount,
     required this.isActive,
     this.fileUrl,
+    this.description,
   });
 
   String? get cooperationScope => cooperationType.isEmpty ? null : cooperationType;
@@ -33,7 +38,8 @@ class AgreementModelItem {
       cooperationType: json['cooperation_type'] as String? ?? 'internationale',
       downloadCount: json['download_count'] as int? ?? 0,
       isActive: json['is_active'] as bool? ?? true,
-      fileUrl: json['document'] as String?,
+      fileUrl: json['file'] as String?,
+      description: json['description'] as String?,
     );
   }
 }
@@ -72,7 +78,7 @@ class _AgreementModelService {
     Map<String, dynamic>? files;
     if (file != null) {
       files = {
-        'document': {'bytes': file.bytes, 'filename': file.name}
+        'file': {'bytes': file.bytes, 'filename': file.name}
       };
     }
     await _client.postMultipart(ApiConstants.agreementModels, fields: fields, files: files);
@@ -82,7 +88,7 @@ class _AgreementModelService {
     Map<String, dynamic>? files;
     if (file != null) {
       files = {
-        'document': {'bytes': file.bytes, 'filename': file.name}
+        'file': {'bytes': file.bytes, 'filename': file.name}
       };
     }
     await _client.patchMultipart('${ApiConstants.agreementModels}$id/', fields: fields, files: files);
@@ -108,6 +114,7 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
   bool _isDeleting = false;
   String _searchQuery = '';
   String _filterType = 'tous';
+  AgreementModelItem? _selectedModel;
 
   @override
   void initState() {
@@ -132,7 +139,7 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
+          SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
         );
       }
     }
@@ -154,7 +161,13 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _AgreementModelDialog(item: item, onSaved: _loadData),
+      builder: (context) => _AgreementModelDialog(
+        item: item,
+        onSaved: () {
+          setState(() => _selectedModel = null);
+          _loadData();
+        },
+      ),
     );
   }
 
@@ -179,7 +192,10 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
   Future<void> _confirmDelete(BuildContext dialogCtx, AgreementModelItem item) async {
     Navigator.pop(dialogCtx);
     if (!mounted) return;
-    setState(() => _isDeleting = true);
+    setState(() {
+      _isDeleting = true;
+      if (_selectedModel?.id == item.id) _selectedModel = null;
+    });
     try {
       await ref.read(_agreementModelServiceProvider).delete(item.id);
       if (!mounted) return;
@@ -194,9 +210,133 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
       if (!mounted) return;
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
       );
     }
+  }
+
+  Widget _buildList(BuildContext context, bool hasFixedScope) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                decoration: InputDecoration(
+                  hintText: 'Rechercher par titre...',
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onChanged: (v) => setState(() => _searchQuery = v),
+              ),
+              if (!hasFixedScope) ...[
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'tous', label: Text('Tous', style: TextStyle(fontSize: 12))),
+                    ButtonSegment(value: 'national', label: Text('National', style: TextStyle(fontSize: 12))),
+                    ButtonSegment(value: 'international', label: Text('International', style: TextStyle(fontSize: 12))),
+                  ],
+                  selected: {_filterType},
+                  onSelectionChanged: (set) => setState(() => _filterType = set.first),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: _isLoading || _isDeleting
+              ? const Center(child: CircularProgressIndicator())
+              : _filteredItems.isEmpty
+                  ? const Center(child: Text('Aucun modèle d\'accord trouvé.'))
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Theme.of(context).dividerColor),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                              ),
+                              child: const Row(children: [
+                                Expanded(flex: 4, child: Text('Titre', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
+                                SizedBox(width: 110, child: Text('Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
+                                SizedBox(width: 90, child: Text('Téléch.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
+                                SizedBox(width: 70, child: Text('Statut', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
+                                SizedBox(width: 56),
+                              ]),
+                            ),
+                            ..._filteredItems.asMap().entries.map((e) {
+                              final item = e.value;
+                              final isLast = e.key == _filteredItems.length - 1;
+                              final isSelected = _selectedModel?.id == item.id;
+                              final typeLabel = switch (item.cooperationType.toLowerCase()) {
+                                'nationale' => 'Nationale',
+                                'internationale' => 'Internationale',
+                                'both' => 'Les deux',
+                                _ => item.cooperationType,
+                              };
+                              return InkWell(
+                                onTap: () => setState(() =>
+                                    _selectedModel = isSelected ? null : item),
+                                hoverColor: AppColors.primary.withAlpha(5),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: isSelected ? AppColors.primary.withAlpha(12) : null,
+                                    border: isLast ? null : Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 0.5)),
+                                  ),
+                                  child: Row(children: [
+                                    Expanded(flex: 4, child: Row(children: [
+                                      Icon(Icons.picture_as_pdf, color: isSelected ? AppColors.primary : AppColors.error, size: 18),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: Text(item.title,
+                                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isSelected ? AppColors.primary : null),
+                                          overflow: TextOverflow.ellipsis)),
+                                    ])),
+                                    SizedBox(width: 110, child: Text(typeLabel, style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted))),
+                                    SizedBox(width: 90, child: Text('${item.downloadCount}', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted))),
+                                    SizedBox(
+                                      width: 70,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: item.isActive ? AppColors.success.withAlpha(20) : AppColors.muted.withAlpha(20),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(item.isActive ? 'Actif' : 'Inactif',
+                                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: item.isActive ? AppColors.success : AppColors.muted),
+                                            textAlign: TextAlign.center),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 56,
+                                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                        IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showDialog(item: item), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+                                        const SizedBox(width: 8),
+                                        IconButton(icon: const Icon(Icons.delete_outlined, color: AppColors.error, size: 18), onPressed: () => _delete(item), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+                                      ]),
+                                    ),
+                                  ]),
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
+                    ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -221,106 +361,23 @@ class _AgreementModelsManagementScreenState extends ConsumerState<AgreementModel
         icon: const Icon(Icons.add),
         label: const Text('Nouveau'),
       ) : null,
-      body: Column(
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Rechercher par titre...',
-                    prefixIcon: const Icon(Icons.search),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onChanged: (v) => setState(() => _searchQuery = v),
-                ),
-                if (!hasFixedScope) ...[
-                  const SizedBox(height: 12),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'tous', label: Text('Tous', style: TextStyle(fontSize: 12))),
-                      ButtonSegment(value: 'national', label: Text('National', style: TextStyle(fontSize: 12))),
-                      ButtonSegment(value: 'international', label: Text('International', style: TextStyle(fontSize: 12))),
-                    ],
-                    selected: {_filterType},
-                    onSelectionChanged: (set) => setState(() => _filterType = set.first),
-                  ),
-                ],
-              ],
+          Expanded(child: _buildList(context, hasFixedScope)),
+          if (_selectedModel != null) ...[
+            VerticalDivider(width: 1, color: Theme.of(context).dividerColor),
+            SizedBox(
+              width: 480,
+              child: _AgreementModelDetailPanel(
+                key: ValueKey(_selectedModel!.id),
+                item: _selectedModel!,
+                onClose: () => setState(() => _selectedModel = null),
+                onEdit: () => _showDialog(item: _selectedModel!),
+                onDelete: () => _delete(_selectedModel!),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: _isLoading || _isDeleting
-                ? const Center(child: CircularProgressIndicator())
-                : _filteredItems.isEmpty
-                    ? const Center(child: Text('Aucun modèle d\'accord trouvé.'))
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Container(
-                          decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: const BorderRadius.vertical(top: Radius.circular(8))),
-                                child: const Row(children: [
-                                  Expanded(flex: 4, child: Text('Titre', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                  SizedBox(width: 110, child: Text('Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                  SizedBox(width: 90, child: Text('Téléch.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                  SizedBox(width: 70, child: Text('Statut', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                  SizedBox(width: 104),
-                                ]),
-                              ),
-                              ..._filteredItems.asMap().entries.map((e) {
-                                final item = e.value;
-                                final isLast = e.key == _filteredItems.length - 1;
-                                final typeLabel = switch (item.cooperationType.toLowerCase()) {
-                                  'national' => 'National',
-                                  'international' => 'International',
-                                  'both' => 'Les deux',
-                                  _ => item.cooperationType,
-                                };
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                  decoration: BoxDecoration(border: isLast ? null : Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 0.5))),
-                                  child: Row(children: [
-                                    Expanded(flex: 4, child: Row(children: [
-                                      const Icon(Icons.picture_as_pdf, color: AppColors.error, size: 18),
-                                      const SizedBox(width: 8),
-                                      Expanded(child: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis)),
-                                    ])),
-                                    SizedBox(width: 110, child: Text(typeLabel, style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                    SizedBox(width: 90, child: Text('${item.downloadCount}', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted))),
-                                    SizedBox(
-                                      width: 70,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: item.isActive ? AppColors.success.withAlpha(20) : AppColors.muted.withAlpha(20),
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Text(item.isActive ? 'Actif' : 'Inactif', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: item.isActive ? AppColors.success : AppColors.muted), textAlign: TextAlign.center),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 104,
-                                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                        IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.info, size: 18), onPressed: () => _showDialog(item: item), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
-                                        const SizedBox(width: 8),
-                                        IconButton(icon: const Icon(Icons.delete_outlined, color: AppColors.error, size: 18), onPressed: () => _delete(item), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
-                                      ]),
-                                    ),
-                                  ]),
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
-                      ),
-          ),
+          ],
         ],
       ),
     );
@@ -341,8 +398,10 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleCtrl;
   late TextEditingController _orderCtrl;
-  String _cooperationType = 'international';
+  late TextEditingController _descCtrl;
+  String _cooperationType = 'internationale';
   bool _isActive = true;
+  bool _isSaving = false;
   PlatformFile? _selectedFile;
 
   @override
@@ -350,7 +409,18 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
     super.initState();
     _titleCtrl = TextEditingController(text: widget.item?.title ?? '');
     _orderCtrl = TextEditingController(text: '0');
-    _cooperationType = widget.item?.cooperationType ?? 'international';
+    _descCtrl = TextEditingController(text: widget.item?.description ?? '');
+    
+    final userScope = ref.read(userCooperationScopeProvider);
+    if (widget.item?.cooperationType != null && widget.item!.cooperationType.isNotEmpty) {
+      _cooperationType = widget.item!.cooperationType;
+    } else if (userScope == 'national') {
+      _cooperationType = 'nationale';
+    } else if (userScope == 'international') {
+      _cooperationType = 'internationale';
+    } else {
+      _cooperationType = 'internationale';
+    }
     _isActive = widget.item?.isActive ?? true;
   }
 
@@ -358,6 +428,7 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
   void dispose() {
     _titleCtrl.dispose();
     _orderCtrl.dispose();
+    _descCtrl.dispose();
     super.dispose();
   }
 
@@ -377,6 +448,9 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.item != null;
+    final userScope = ref.watch(userCooperationScopeProvider);
+    final canToggleScope = userScope == null;
+
     return AlertDialog(
       title: Row(
         children: [
@@ -395,14 +469,22 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DropdownButtonFormField<String>(
+                  key: ValueKey(_cooperationType),
                   value: _cooperationType,
-                  decoration: const InputDecoration(labelText: 'Type de coopération *', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'both', child: Text('National et International')),
-                    DropdownMenuItem(value: 'international', child: Text('Internationale')),
-                    DropdownMenuItem(value: 'national', child: Text('Nationale')),
+                  decoration: InputDecoration(
+                    labelText: 'Type de coopération *',
+                    border: const OutlineInputBorder(),
+                    helperText: !canToggleScope ? 'Restreint selon votre périmètre de mission' : null,
+                  ),
+                  items: [
+                    if (canToggleScope)
+                      const DropdownMenuItem(value: 'both', child: Text('National et International')),
+                    if (canToggleScope || userScope == 'international')
+                      const DropdownMenuItem(value: 'internationale', child: Text('Internationale')),
+                    if (canToggleScope || userScope == 'national')
+                      const DropdownMenuItem(value: 'nationale', child: Text('Nationale')),
                   ],
-                  onChanged: (v) => setState(() => _cooperationType = v!),
+                  onChanged: canToggleScope ? (v) => setState(() => _cooperationType = v!) : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -411,6 +493,11 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
                   validator: (v) => v == null || v.isEmpty ? 'Requis' : null,
                 ),
                 const SizedBox(height: 12),
+                TextFormField(
+                  controller: _descCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder()),
+                ),
                 const SizedBox(height: 16),
                 InkWell(
                   onTap: _pickFile,
@@ -452,11 +539,16 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
-          onPressed: _save,
-          child: Text(isEdit ? 'Enregistrer' : 'Créer'),
+          onPressed: _isSaving ? null : _save,
+          child: _isSaving
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Text(isEdit ? 'Enregistrer' : 'Créer'),
         ),
       ],
     );
@@ -469,16 +561,15 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
       return;
     }
 
+    setState(() => _isSaving = true);
+
     final fields = {
       'title': _titleCtrl.text,
+      'description': _descCtrl.text,
       'display_order': _orderCtrl.text,
       'cooperation_type': _cooperationType,
       'is_active': _isActive.toString(),
     };
-
-    final scaffoldContext = context;
-    Navigator.pop(context);
-    showDialog(context: scaffoldContext, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
 
     try {
       final service = ref.read(_agreementModelServiceProvider);
@@ -487,17 +578,167 @@ class _AgreementModelDialogState extends ConsumerState<_AgreementModelDialog> {
       } else {
         await service.update(widget.item!.id, fields, file: _selectedFile);
       }
-      
-      if (scaffoldContext.mounted) {
-        Navigator.pop(scaffoldContext);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Opération réussie'), backgroundColor: AppColors.success));
+        Navigator.pop(context);
         widget.onSaved();
-        ScaffoldMessenger.of(scaffoldContext).showSnackBar(const SnackBar(content: Text('Opération réussie'), backgroundColor: AppColors.success));
       }
     } catch (e) {
-      if (scaffoldContext.mounted) {
-        Navigator.pop(scaffoldContext);
-        ScaffoldMessenger.of(scaffoldContext).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error));
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error));
       }
     }
+  }
+}
+
+// ── Detail panel ──────────────────────────────────────────────────────────────
+
+class _AgreementModelDetailPanel extends StatefulWidget {
+  final AgreementModelItem item;
+  final VoidCallback onClose;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _AgreementModelDetailPanel({
+    super.key,
+    required this.item,
+    required this.onClose,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  State<_AgreementModelDetailPanel> createState() => _AgreementModelDetailPanelState();
+}
+
+class _AgreementModelDetailPanelState extends State<_AgreementModelDetailPanel> {
+  bool _pdfError = false;
+
+  String get _pdfUrl {
+    final raw = widget.item.fileUrl ?? '';
+    if (raw.isEmpty) return '';
+    return raw.startsWith('http') ? raw : '${ApiConstants.staticBaseUrl}$raw';
+  }
+
+  Future<void> _openInBrowser() async {
+    final url = _pdfUrl;
+    if (url.isEmpty) return;
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typeLabel = switch (widget.item.cooperationType.toLowerCase()) {
+      'nationale' => 'Nationale',
+      'internationale' => 'Internationale',
+      'both' => 'Les deux',
+      _ => widget.item.cooperationType,
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.picture_as_pdf, color: AppColors.error, size: 20),
+              const SizedBox(width: 10),
+              Expanded(child: Text(widget.item.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14), overflow: TextOverflow.ellipsis)),
+              IconButton(icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.info), onPressed: widget.onEdit, tooltip: 'Modifier', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+              const SizedBox(width: 8),
+              IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.error), onPressed: widget.onDelete, tooltip: 'Supprimer', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+              const SizedBox(width: 8),
+              IconButton(icon: const Icon(Icons.close, size: 18), onPressed: widget.onClose, tooltip: 'Fermer', padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+            ],
+          ),
+        ),
+        // Meta chips
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Chip(
+                label: Text(typeLabel, style: const TextStyle(fontSize: 11)),
+                avatar: const Icon(Icons.public, size: 14),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.all(2),
+              ),
+              Chip(
+                label: Text(widget.item.isActive ? 'Actif' : 'Inactif', style: TextStyle(fontSize: 11, color: widget.item.isActive ? AppColors.success : AppColors.muted)),
+                avatar: Icon(Icons.circle, size: 10, color: widget.item.isActive ? AppColors.success : AppColors.muted),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.all(2),
+              ),
+              Chip(
+                label: Text('${widget.item.downloadCount} téléch.', style: const TextStyle(fontSize: 11)),
+                avatar: const Icon(Icons.download, size: 14),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.all(2),
+              ),
+            ],
+          ),
+        ),
+        // Description
+        if ((widget.item.description ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(widget.item.description!, style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceMuted)),
+          ),
+        const SizedBox(height: 8),
+        // PDF viewer
+        Expanded(
+          child: _pdfUrl.isEmpty
+              ? const Center(child: Text('Aucun fichier disponible.', style: TextStyle(color: AppColors.onSurfaceMuted)))
+              : _pdfError
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.broken_image_outlined, size: 48, color: AppColors.muted),
+                          const SizedBox(height: 8),
+                          const Text('Impossible d\'afficher le PDF.', style: TextStyle(color: AppColors.onSurfaceMuted)),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _openInBrowser,
+                            icon: const Icon(Icons.open_in_new, size: 16),
+                            label: const Text('Ouvrir dans le navigateur'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Stack(
+                      children: [
+                        SfPdfViewer.network(
+                          _pdfUrl,
+                          onDocumentLoadFailed: (_) => setState(() => _pdfError = true),
+                        ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: FloatingActionButton.small(
+                            heroTag: 'open_pdf_browser_${widget.item.id}',
+                            onPressed: _openInBrowser,
+                            tooltip: 'Ouvrir dans le navigateur',
+                            child: const Icon(Icons.open_in_new, size: 16),
+                          ),
+                        ),
+                      ],
+                    ),
+        ),
+      ],
+    );
   }
 }

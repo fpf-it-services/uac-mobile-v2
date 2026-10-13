@@ -27,7 +27,7 @@ class _TabDef {
 
 const _kAllTabs = <_TabDef>[
   _TabDef(icon: Icons.dashboard_outlined,      activeIcon: Icons.dashboard,      label: 'Accueil',       branchIndex: _kDashboard),
-  _TabDef(icon: Icons.handshake_outlined,      activeIcon: Icons.handshake,      label: 'Partenariats',  branchIndex: _kPartnerships),
+  _TabDef(icon: Icons.handshake_outlined,      activeIcon: Icons.handshake,      label: 'Accords',  branchIndex: _kPartnerships),
   _TabDef(icon: Icons.folder_outlined,         activeIcon: Icons.folder,         label: 'Projets',       branchIndex: _kProjects),
   _TabDef(icon: Icons.notifications_outlined,  activeIcon: Icons.notifications,  label: 'Notif.',        branchIndex: _kNotifications),
   _TabDef(icon: Icons.person_outlined,         activeIcon: Icons.person,         label: 'Profil',        branchIndex: _kProfile),
@@ -118,7 +118,7 @@ class _MobileDrawer extends ConsumerWidget {
   final AppUser? user;
 
   bool get _isAdmin => user?.isAdminOrAbove == true || user?.isChargeCooperation == true;
-  bool get _canSeeReferentials => user?.isAdminOrAbove == true;
+  bool get _canSeeReferentials => user?.isAdminOrAbove == true || user?.isChargeCooperation == true;
   bool get _isSuperAdmin => user?.isSuperAdmin == true;
   bool get _isPartenaireNational => user?.isPartenaireNational == true;
   bool get _isPorteurProjets => user?.isPorteurProjets == true;
@@ -190,14 +190,14 @@ class _MobileDrawer extends ConsumerWidget {
                   _DrawerItem(
                     icon: Icons.assignment_outlined,
                     label: 'Fiche de collecte',
-                    onTap: () { Navigator.pop(context); context.go('/partner-collection'); },
+                    onTap: () { Navigator.pop(context); context.push('/partner-collection'); },
                   ),
                 ],
                 if (_isPorteurProjets) ...[
                   _DrawerItem(
                     icon: Icons.folder_special_outlined,
                     label: 'Mes Projets',
-                    onTap: () { Navigator.pop(context); context.go('/my-projects'); },
+                    onTap: () { Navigator.pop(context); context.push('/my-projects'); },
                   ),
                 ],
 
@@ -206,12 +206,12 @@ class _MobileDrawer extends ConsumerWidget {
                 _DrawerItem(
                   icon: Icons.settings_outlined,
                   label: 'Paramètres',
-                  onTap: () { Navigator.pop(context); context.go('/settings'); },
+                  onTap: () { Navigator.pop(context); context.push('/settings'); },
                 ),
                 _DrawerItem(
                   icon: Icons.menu_book_outlined,
                   label: "Manuel d'utilisation",
-                  onTap: () { Navigator.pop(context); context.go('/help/manual'); },
+                  onTap: () { Navigator.pop(context); context.push('/help/manual'); },
                 ),
 
                 // ── OUTILS (masqués pour partenaire_national) ──
@@ -221,18 +221,18 @@ class _MobileDrawer extends ConsumerWidget {
                     icon: Icons.psychology_outlined,
                     label: 'Assistant IA',
                     badge: 'IA',
-                    onTap: () { Navigator.pop(context); context.go('/ai-chat'); },
+                    onTap: () { Navigator.pop(context); context.push('/ai-chat'); },
                   ),
                   _DrawerItem(
                     icon: Icons.bar_chart_outlined,
                     label: 'Analytiques',
-                    onTap: () { Navigator.pop(context); context.go('/analytics'); },
+                    onTap: () { Navigator.pop(context); context.push('/analytics'); },
                   ),
                   if (user?.canSeeAnnualReports ?? true)
                     _DrawerItem(
                       icon: Icons.description_outlined,
                       label: 'Rapports annuels',
-                      onTap: () { Navigator.pop(context); context.go('/reports/annual'); },
+                      onTap: () { Navigator.pop(context); context.push('/reports/annual'); },
                     ),
                 ],
 
@@ -242,69 +242,74 @@ class _MobileDrawer extends ConsumerWidget {
                   _DrawerItem(
                     icon: Icons.people_outlined,
                     label: 'Utilisateurs',
-                    onTap: () { Navigator.pop(context); context.go('/admin/users'); },
+                    onTap: () { Navigator.pop(context); context.push('/admin/users'); },
                   ),
                   if (user?.role != 'charge_cooperation_entite')
                     _DrawerItem(
                       icon: Icons.business_outlined,
                       label: 'Entités',
-                      onTap: () { Navigator.pop(context); context.go('/admin/entities'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/entities'); },
                     ),
                   if (user?.canSeeNationalPartners ?? true)
                     _DrawerItem(
                       icon: Icons.location_city_outlined,
                       label: 'Partenaires',
-                      onTap: () { Navigator.pop(context); context.go('/admin/partners'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/partners'); },
                     ),
                   if (user?.canSeeCollections ?? true)
                     _DrawerItem(
                       icon: Icons.assignment_outlined,
                       label: 'Collections',
-                      onTap: () { Navigator.pop(context); context.go('/admin/partner-collection-forms'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/partner-collection-forms'); },
                     ),
                   _DrawerItem(
                     icon: Icons.article_outlined,
                     label: "Modèles d'accords",
-                    onTap: () { Navigator.pop(context); context.go('/admin/agreement-models'); },
+                    onTap: () { Navigator.pop(context); context.push('/admin/agreement-models'); },
                   ),
                   _DrawerItem(
                     icon: Icons.library_books_outlined,
                     label: 'Bibliothèque accords',
-                    onTap: () { Navigator.pop(context); context.go('/agreements'); },
+                    onTap: () { Navigator.pop(context); context.push('/agreements'); },
                   ),
                   if (user?.role != 'charge_cooperation_entite') ...[
                     _DrawerItem(
                       icon: Icons.auto_stories_outlined,
                       label: 'Success Stories',
-                      onTap: () { Navigator.pop(context); context.go('/admin/success-stories'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/success-stories'); },
                     ),
                     _DrawerItem(
                       icon: Icons.format_quote_outlined,
                       label: 'Témoignages',
-                      onTap: () { Navigator.pop(context); context.go('/admin/testimonials'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/testimonials'); },
                     ),
                   ],
                   _DrawerItem(
                     icon: Icons.tag_outlined,
                     label: 'Tags',
-                    onTap: () { Navigator.pop(context); context.go('/admin/tags'); },
+                    onTap: () { Navigator.pop(context); context.push('/admin/tags'); },
                   ),
                   if (_canSeeReferentials)
                     _DrawerItem(
                       icon: Icons.settings_outlined,
                       label: 'Référentiels',
-                      onTap: () { Navigator.pop(context); context.go('/admin/referentials'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/referentials'); },
                     ),
                   if (_isSuperAdmin) ...[
                     _DrawerItem(
                       icon: Icons.insert_chart_outlined,
                       label: 'Statistiques admin',
-                      onTap: () { Navigator.pop(context); context.go('/admin/stats'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/stats'); },
                     ),
                     _DrawerItem(
                       icon: Icons.history_outlined,
                       label: 'Audit',
-                      onTap: () { Navigator.pop(context); context.go('/admin/audit'); },
+                      onTap: () { Navigator.pop(context); context.push('/admin/audit'); },
+                    ),
+                    _DrawerItem(
+                      icon: Icons.email_outlined,
+                      label: 'Config. emails',
+                      onTap: () { Navigator.pop(context); context.push('/admin/email-config'); },
                     ),
                   ],
                 ],
@@ -315,12 +320,12 @@ class _MobileDrawer extends ConsumerWidget {
                   _DrawerItem(
                     icon: Icons.group_outlined,
                     label: 'Comptes partenaires',
-                    onTap: () { Navigator.pop(context); context.go('/admin/national-partner-accounts'); },
+                    onTap: () { Navigator.pop(context); context.push('/admin/national-partner-accounts'); },
                   ),
                   _DrawerItem(
                     icon: Icons.trending_up_outlined,
                     label: 'Stats nationales',
-                    onTap: () { Navigator.pop(context); context.go('/admin/national-stats'); },
+                    onTap: () { Navigator.pop(context); context.push('/admin/national-stats'); },
                   ),
                 ],
 
@@ -330,12 +335,12 @@ class _MobileDrawer extends ConsumerWidget {
                   _DrawerItem(
                     icon: Icons.trending_up_outlined,
                     label: 'Stats internationales',
-                    onTap: () { Navigator.pop(context); context.go('/admin/international-stats'); },
+                    onTap: () { Navigator.pop(context); context.push('/admin/international-stats'); },
                   ),
                   _DrawerItem(
                     icon: Icons.public_outlined,
                     label: 'Utilis. internationaux',
-                    onTap: () { Navigator.pop(context); context.go('/admin/international-users'); },
+                    onTap: () { Navigator.pop(context); context.push('/admin/international-users'); },
                   ),
                 ],
 
@@ -348,7 +353,7 @@ class _MobileDrawer extends ConsumerWidget {
                   onTap: () {
                     Navigator.pop(context);
                     ref.read(authProvider.notifier).logout();
-                    context.go('/login');
+                    context.go('/login'); // go() intentionnel : efface le stack pour le logout
                   },
                 ),
                 const SizedBox(height: 8),

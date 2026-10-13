@@ -23,6 +23,15 @@ class ReportsService {
     );
   }
 
+  Future<List<int>> getAvailableYears(int projectId) async {
+    final response = await _client.get(
+      '${ApiConstants.annualReports}available-years/',
+      query: {'project': projectId.toString()},
+    );
+    final data = response as Map<String, dynamic>;
+    return (data['available_years'] as List<dynamic>).map((y) => y as int).toList();
+  }
+
   Future<AnnualReport> createReport({
     required int projectId,
     required int year,

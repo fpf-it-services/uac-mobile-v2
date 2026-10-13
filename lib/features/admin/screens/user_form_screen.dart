@@ -62,10 +62,28 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       ];
     }
 
+    if (currentRole == 'admin_national') {
+      return const [
+        (label: 'Chargé Coopération Nationale', value: 'charge_cooperation_national'),
+        (label: 'Chargé Coopération Entité', value: 'charge_cooperation_entite'),
+        (label: 'Porteur de Projets', value: 'porteur_projets'),
+        (label: 'Partenaire National', value: 'partenaire_national'),
+      ];
+    }
+
+    if (currentRole == 'admin_international') {
+      return const [
+        (label: 'Chargé Coopération Internationale', value: 'charge_cooperation_international'),
+        (label: 'Chargé Coopération Entité', value: 'charge_cooperation_entite'),
+        (label: 'Porteur de Projets', value: 'porteur_projets'),
+      ];
+    }
+
     if (currentRole == 'charge_cooperation_national') {
       return const [
-        (label: 'Partenaire National', value: 'partenaire_national'),
         (label: 'Chargé Coopération Entité', value: 'charge_cooperation_entite'),
+        (label: 'Porteur de Projets', value: 'porteur_projets'),
+        (label: 'Partenaire National', value: 'partenaire_national'),
       ];
     }
 

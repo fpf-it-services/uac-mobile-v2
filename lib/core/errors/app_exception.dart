@@ -7,6 +7,16 @@ sealed class AppException implements Exception {
   String toString() => 'AppException($runtimeType): $message';
 }
 
+/// Returns the human-readable error message from any exception.
+String friendlyError(Object e) {
+  if (e is AppException) return e.message;
+  final s = e.toString();
+  // Strip "ExceptionType: " prefix if present
+  final idx = s.indexOf(': ');
+  if (idx != -1 && idx < 40) return s.substring(idx + 2);
+  return s;
+}
+
 final class NetworkException extends AppException {
   const NetworkException({String message = 'Connexion internet indisponible.'})
       : super(message);

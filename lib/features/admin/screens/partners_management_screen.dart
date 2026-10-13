@@ -85,12 +85,16 @@ class _PartnerService {
       items = res['results'] as List;
     }
     final partners = items.map((e) => Partner.fromJson(e as Map<String, dynamic>)).toList();
-    
-    // Filtrage côté client par scope
+
+    bool isBeninese(Partner p) {
+      final c = (p.countryName ?? '').toLowerCase();
+      return c.contains('bénin') || c.contains('benin');
+    }
+
     if (scopeFilter != null) {
       return partners.where((p) {
-        if (scopeFilter == 'national') return p.isNational;
-        if (scopeFilter == 'international') return !p.isNational;
+        if (scopeFilter == 'national') return isBeninese(p);
+        if (scopeFilter == 'international') return !isBeninese(p);
         return true;
       }).toList();
     }
@@ -179,14 +183,16 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
     try {
       final service = ref.read(_partnerServiceProvider);
       
-      // Obtenir le scope de l'utilisateur (null pour admin/super_admin)
       final user = ref.read(authProvider).valueOrNull?.user;
       final userRole = user?.role;
       String? scopeFilter;
-      
-      if (userRole == 'charge_cooperation_national') {
+
+      const nationalRoles = {'admin_national', 'charge_cooperation_national'};
+      const internationalRoles = {'admin_international', 'charge_cooperation_international', 'charge_cooperation_entite'};
+
+      if (nationalRoles.contains(userRole)) {
         scopeFilter = 'national';
-      } else if (userRole == 'charge_cooperation_international') {
+      } else if (internationalRoles.contains(userRole)) {
         scopeFilter = 'international';
       }
       
@@ -221,12 +227,17 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
     }
   }
 
+  static bool _isBeninese(Partner p) {
+    final country = (p.countryName ?? '').toLowerCase();
+    return country.contains('bénin') || country.contains('benin');
+  }
+
   List<Partner> get _filteredPartners {
     var list = _partners;
     if (_filterType == 'national') {
-      list = list.where((p) => p.isNational).toList();
+      list = list.where(_isBeninese).toList();
     } else if (_filterType == 'international') {
-      list = list.where((p) => !p.isNational).toList();
+      list = list.where((p) => !_isBeninese(p)).toList();
     }
     if (_searchQuery.isEmpty) return list;
     return list.where((p) {
@@ -330,15 +341,20 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
                         onChanged: (v) => setState(() => _searchQuery = v),
                       ),
                       const SizedBox(height: 10),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'tous', label: Text('Tous', style: TextStyle(fontSize: 12))),
-                          ButtonSegment(value: 'national', label: Text('Nat.', style: TextStyle(fontSize: 12))),
-                          ButtonSegment(value: 'international', label: Text('Intl.', style: TextStyle(fontSize: 12))),
-                        ],
-                        selected: {_filterType},
-                        onSelectionChanged: (set) => setState(() => _filterType = set.first),
-                      ),
+                      Builder(builder: (context) {
+                        final role = ref.read(authProvider).valueOrNull?.user?.role;
+                        const scoped = {'admin_national', 'charge_cooperation_national', 'admin_international', 'charge_cooperation_international', 'charge_cooperation_entite'};
+                        if (scoped.contains(role)) return const SizedBox.shrink();
+                        return SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment(value: 'tous', label: Text('Tous', style: TextStyle(fontSize: 12))),
+                            ButtonSegment(value: 'national', label: Text('Nat.', style: TextStyle(fontSize: 12))),
+                            ButtonSegment(value: 'international', label: Text('Intl.', style: TextStyle(fontSize: 12))),
+                          ],
+                          selected: {_filterType},
+                          onSelectionChanged: (set) => setState(() => _filterType = set.first),
+                        );
+                      }),
                     ],
                   ),
                 ),
@@ -388,14 +404,17 @@ class _PartnersManagementScreenState extends ConsumerState<PartnersManagementScr
                                             Expanded(flex: 2, child: Text(p.categoryName ?? '—', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceMuted), overflow: TextOverflow.ellipsis)),
                                             SizedBox(
                                               width: 80,
-                                              child: Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: p.isNational ? AppColors.info.withAlpha(20) : AppColors.warning.withAlpha(20),
-                                                  borderRadius: BorderRadius.circular(10),
-                                                ),
-                                                child: Text(p.isNational ? 'National' : 'Intl.', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: p.isNational ? AppColors.info : AppColors.warning), textAlign: TextAlign.center),
-                                              ),
+                                              child: Builder(builder: (context) {
+                                                final nat = _isBeninese(p);
+                                                return Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: nat ? AppColors.info.withAlpha(20) : AppColors.warning.withAlpha(20),
+                                                    borderRadius: BorderRadius.circular(10),
+                                                  ),
+                                                  child: Text(nat ? 'National' : 'Intl.', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: nat ? AppColors.info : AppColors.warning), textAlign: TextAlign.center),
+                                                );
+                                              }),
                                             ),
                                              SizedBox(
                                               width: 104,
@@ -473,24 +492,30 @@ class _PartnerDetailPanel extends StatelessWidget {
                 Center(child: _PartnerAvatar(imageUrl: partner.imageUrl, radius: 48, square: true)),
                 const SizedBox(height: 16),
                 // Type badges
-                Row(children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: partner.isNational ? AppColors.info.withAlpha(20) : AppColors.warning.withAlpha(20),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(partner.isNational ? 'National' : 'International', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: partner.isNational ? AppColors.info : AppColors.warning)),
-                  ),
-                  if (partner.isOrganization) ...[
-                    const SizedBox(width: 8),
+                Builder(builder: (context) {
+                  final nat = () {
+                    final c = (partner.countryName ?? '').toLowerCase();
+                    return c.contains('bénin') || c.contains('benin');
+                  }();
+                  return Row(children: [
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: AppColors.primary.withAlpha(20), borderRadius: BorderRadius.circular(10)),
-                      child: const Text('Organisation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                      decoration: BoxDecoration(
+                        color: nat ? AppColors.info.withAlpha(20) : AppColors.warning.withAlpha(20),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(nat ? 'National' : 'International', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: nat ? AppColors.info : AppColors.warning)),
                     ),
-                  ],
-                ]),
+                    if (partner.isOrganization) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: AppColors.primary.withAlpha(20), borderRadius: BorderRadius.circular(10)),
+                        child: const Text('Organisation', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                      ),
+                    ],
+                  ]);
+                }),
                 const SizedBox(height: 16),
                 _DetailRow(icon: Icons.public, label: 'Pays', value: partner.countryName ?? '—'),
                 _DetailRow(icon: Icons.category_outlined, label: 'Catégorie', value: partner.categoryName ?? '—'),

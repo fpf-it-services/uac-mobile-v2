@@ -8,6 +8,7 @@ import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/features/agreements/models/agreement.dart';
 import 'package:uac_app/features/agreements/providers/agreement_provider.dart';
 import 'package:uac_app/features/agreements/widgets/agreement_form_widgets.dart';
+import 'package:uac_app/shared/providers/user_scope_provider.dart';
 import 'package:uac_app/shared/widgets/app_button.dart';
 
 class AgreementEditScreen extends ConsumerStatefulWidget {
@@ -267,20 +268,26 @@ class _AgreementEditScreenState extends ConsumerState<AgreementEditScreen> {
             const SizedBox(height: 20),
 
             DropdownButtonFormField<String>(
+              key: ValueKey(_cooperationType),
               initialValue: _cooperationType,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Type de coopération *',
-                prefixIcon: Icon(Icons.public),
+                prefixIcon: const Icon(Icons.public),
+                helperText: ref.watch(userCooperationScopeProvider) != null
+                    ? 'Restreint selon votre périmètre de mission'
+                    : null,
               ),
-              items: const [
-                DropdownMenuItem(
-                    value: 'internationale', child: Text('INTERNATIONALE')),
-                DropdownMenuItem(
-                    value: 'nationale', child: Text('NATIONALE')),
-                DropdownMenuItem(
-                    value: 'regionale', child: Text('RÉGIONALE')),
+              items: [
+                if (ref.watch(userCooperationScopeProvider) == null || ref.watch(userCooperationScopeProvider) == 'international')
+                  const DropdownMenuItem(
+                      value: 'internationale', child: Text('INTERNATIONALE')),
+                if (ref.watch(userCooperationScopeProvider) == null || ref.watch(userCooperationScopeProvider) == 'national')
+                  const DropdownMenuItem(
+                      value: 'nationale', child: Text('NATIONALE')),
               ],
-              onChanged: (v) => setState(() => _cooperationType = v!),
+              onChanged: ref.watch(userCooperationScopeProvider) == null
+                  ? (v) => setState(() => _cooperationType = v!)
+                  : null,
             ),
             const SizedBox(height: 16),
 

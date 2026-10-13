@@ -80,6 +80,8 @@ abstract final class ApiConstants {
   static const String partners = 'organizations/partners/';
   static const String partnerCategories =
       'organizations/partner-categories/';
+  static const String uacStructures = 'organizations/structures/';
+  static const String researchUnits = 'organizations/research-units/';
 
   // Agreements
   static const String agreementCategories = 'agreements/categories/';
@@ -110,6 +112,7 @@ abstract final class ApiConstants {
   // Annual reports
   static const String annualReports = 'content/annual-reports/';
   static const String annualReportReminderConfig = 'content/annual-report-reminder-config/';
+  static const String emailConfig = 'content/email-config/';
 
   // Content
   static const String testimonials = 'content/testimonials/';

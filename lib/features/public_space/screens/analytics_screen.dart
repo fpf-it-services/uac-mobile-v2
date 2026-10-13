@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
 import 'package:uac_app/features/public_space/providers/public_data_providers.dart';
+import 'package:uac_app/features/public_space/providers/public_scope_provider.dart';
 import 'package:uac_app/features/public_space/providers/public_stats_provider.dart';
 import 'package:uac_app/features/public_space/widgets/public_error_view.dart';
 
@@ -10,6 +11,8 @@ class PublicAnalyticsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scope = ref.watch(publicScopeProvider);
+    final isNational = scope == CooperationScope.national;
     final statsAsync = ref.watch(publicStatsProvider);
     final byTypeAsync = ref.watch(publicPartnershipsByTypeProvider);
     final byRegionAsync = ref.watch(publicPartnershipsByRegionProvider);
@@ -79,12 +82,12 @@ class PublicAnalyticsScreen extends ConsumerWidget {
               loading: () => const LinearProgressIndicator(
                   color: AppColors.primary,
                   backgroundColor: AppColors.surfaceVariant),
-              error: (_, __) => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
             ),
             const SizedBox(height: 20),
 
             // By Type
-            const _SectionTitle(title: 'Partenariats par type'),
+            const _SectionTitle(title: 'Accords par type'),
             const SizedBox(height: 8),
             byTypeAsync.when(
               data: (items) => items.isEmpty
@@ -96,7 +99,7 @@ class PublicAnalyticsScreen extends ConsumerWidget {
                       color: AppColors.primary,
                     ),
               loading: () => const _LoadingBar(),
-              error: (_, __) => _inlineError(
+              error: (_, _) => _inlineError(
                 ref,
                 publicPartnershipsByTypeProvider,
                 'Répartition par type indisponible',
@@ -104,26 +107,28 @@ class PublicAnalyticsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
 
-            // By Region
-            const _SectionTitle(title: 'Partenariats par région'),
-            const SizedBox(height: 8),
-            byRegionAsync.when(
-              data: (items) => items.isEmpty
-                  ? _empty('Aucune donnée par région')
-                  : _BarChartSection(
-                      items: items,
-                      labelKey: 'region',
-                      valueKey: 'count',
-                      color: AppColors.info,
-                    ),
-              loading: () => const _LoadingBar(),
-              error: (_, __) => _inlineError(
-                ref,
-                publicPartnershipsByRegionProvider,
-                'Répartition par région indisponible',
+            // By Region — masqué en mode national
+            if (!isNational) ...[
+              const _SectionTitle(title: 'Accords par région'),
+              const SizedBox(height: 8),
+              byRegionAsync.when(
+                data: (items) => items.isEmpty
+                    ? _empty('Aucune donnée par région')
+                    : _BarChartSection(
+                        items: items,
+                        labelKey: 'region',
+                        valueKey: 'count',
+                        color: AppColors.info,
+                      ),
+                loading: () => const _LoadingBar(),
+                error: (_, _) => _inlineError(
+                  ref,
+                  publicPartnershipsByRegionProvider,
+                  'Répartition par région indisponible',
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 20),
+            ],
 
             // Over Time
             const _SectionTitle(title: 'Évolution dans le temps'),
@@ -133,7 +138,7 @@ class PublicAnalyticsScreen extends ConsumerWidget {
                   ? _empty('Aucune donnée temporelle')
                   : _TimelineChart(items: items),
               loading: () => const _LoadingBar(),
-              error: (_, __) => _inlineError(
+              error: (_, _) => _inlineError(
                 ref,
                 publicPartnershipsOverTimeProvider,
                 'Évolution indisponible',
