@@ -9,7 +9,7 @@ AppId={{F3A1B2C3-D4E5-6789-ABCD-EF0123456789}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-AppPublisherURL=https://uac.bj
+AppPublisherURL=https://partnership.uac.bj
 DefaultDirName={autopf}\UAC PartnerHub
 DefaultGroupName={#AppName}
 OutputDir=output
@@ -35,6 +35,7 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "desktopicon"; Description: "Créer une icône sur le Bureau"; GroupDescription: "Icônes supplémentaires :"; Flags: checkedonce
 
 [Files]
+; Application principale et DLLs (inclut flutter_windows, plugins, et VC++ runtime msvcp140, vcruntime140, vcruntime140_1)
 Source: "{#SourceDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\*.dll";         DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\data\*";        DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs createallsubdirs
