@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 class NotificationWsService {
-  static const String _wsUrl = 'ws://72.62.179.222:7999/ws/notifications/';
+  static const String _wsUrl = 'wss://partnership.uac.bj/ws/notifications/';
   static const Duration _maxDelay = Duration(seconds: 60);
 
   final String _token;

@@ -21,7 +21,7 @@ const _kInternationalRoles = {
   'charge_cooperation_entite',
 };
 
-const _kDownloadUrl = 'http://72.62.179.222:7999/download/';
+const _kDownloadUrl = 'https://partnership.uac.bj/download/';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});

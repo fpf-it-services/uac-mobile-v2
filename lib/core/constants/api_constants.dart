@@ -1,6 +1,6 @@
 abstract final class ApiConstants {
-  static const String baseUrl = 'http://72.62.179.222:7999/api/v1/';
-  static const String staticBaseUrl = 'http://72.62.179.222:7999';
+  static const String baseUrl = 'https://partnership.uac.bj/api/v1/';
+  static const String staticBaseUrl = 'https://partnership.uac.bj';
   static const int timeoutSeconds = 30;
   static const int maxRetries = 3;
 

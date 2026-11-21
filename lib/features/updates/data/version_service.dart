@@ -13,7 +13,7 @@ class VersionService {
   final http.Client? _client;
 
   // Not under /api/v1/ — public endpoint, no auth required.
-  static const _versionUrl = 'http://72.62.179.222:7999/download/version/';
+  static const _versionUrl = 'https://partnership.uac.bj/download/version/';
 
   Future<AppVersionInfo?> checkForUpdate() async {
     final packageInfo = await PackageInfo.fromPlatform();
