@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:uac_app/core/constants/api_constants.dart';
 import 'package:uac_app/core/http/http_client.dart';
@@ -71,7 +70,8 @@ class AgreementService {
   Future<Agreement> uploadAgreement({
     required int categoryId,
     required String title,
-    required File file,
+    required List<int> fileBytes,
+    required String fileName,
     required String cooperationType,
     String? description,
     String? keywords,
@@ -83,9 +83,6 @@ class AgreementService {
     String status = 'actif',
     int? partnershipId,
   }) async {
-    final bytes = await file.readAsBytes();
-    final fileName = file.path.split(Platform.pathSeparator).last;
-
     final fields = <String, String>{
       'category': categoryId.toString(),
       'title': title,
@@ -113,7 +110,7 @@ class AgreementService {
 
     final response = await _client.uploadFile(
       ApiConstants.agreements,
-      bytes: bytes,
+      bytes: fileBytes,
       fileName: fileName,
       fieldName: 'file',
       fields: fields,
@@ -126,7 +123,8 @@ class AgreementService {
     required int categoryId,
     required String title,
     required String cooperationType,
-    File? newFile,
+    List<int>? newFileBytes,
+    String? newFileName,
     String? description,
     String? keywords,
     String? partners,
@@ -157,13 +155,11 @@ class AgreementService {
       fields['domains[$i]'] = domainIds[i].toString();
     }
 
-    if (newFile != null) {
-      final bytes = await newFile.readAsBytes();
-      final fileName = newFile.path.split(Platform.pathSeparator).last;
+    if (newFileBytes != null && newFileName != null) {
       final response = await _client.uploadFile(
         '${ApiConstants.agreements}$id/',
-        bytes: bytes,
-        fileName: fileName,
+        bytes: newFileBytes,
+        fileName: newFileName,
         fieldName: 'file',
         fields: fields,
         method: 'PATCH',

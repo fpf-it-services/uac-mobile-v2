@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -250,11 +250,11 @@ class _UpdateRequiredScreenState extends ConsumerState<UpdateRequiredScreen> {
                             ),
                           ),
                         ),
-                        if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) ...[
+                        if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.linux || defaultTargetPlatform == TargetPlatform.macOS)) ...[
                           const SizedBox(width: 10),
                           Expanded(
                             child: TextButton.icon(
-                              onPressed: () => exit(0),
+                              onPressed: () => SystemNavigator.pop(),
                               icon: const Icon(Icons.close_rounded, size: 16),
                               label: const Text('Fermer l\'app'),
                               style: TextButton.styleFrom(
@@ -267,7 +267,7 @@ class _UpdateRequiredScreenState extends ConsumerState<UpdateRequiredScreen> {
                       ],
                     ),
 
-                    if (Platform.isWindows) ...[
+                    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) ...[
                       const SizedBox(height: 12),
                       const Text(
                         '💡 Sous Windows, fermez cette application après le téléchargement pour permettre à l\'installateur de remplacer les fichiers.',

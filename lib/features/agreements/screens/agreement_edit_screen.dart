@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +27,7 @@ class _AgreementEditScreenState extends ConsumerState<AgreementEditScreen> {
   late final TextEditingController _keywordsCtrl;
   late final TextEditingController _partnersCtrl;
 
-  File? _newFile;
+  PlatformFile? _newFile;
   AgreementCategory? _selectedCategory;
   late String _cooperationType;
   int? _selectedTypeId;
@@ -65,10 +64,11 @@ class _AgreementEditScreenState extends ConsumerState<AgreementEditScreen> {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
+      withData: true,
     );
-    if (result == null || result.files.single.path == null) return;
-    final file = File(result.files.single.path!);
-    if (await file.length() > 50 * 1024 * 1024) {
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.single;
+    if (file.size > 50 * 1024 * 1024) {
       if (mounted) _snack('Le fichier ne doit pas dépasser 50 MB', error: true);
       return;
     }
@@ -155,7 +155,8 @@ class _AgreementEditScreenState extends ConsumerState<AgreementEditScreen> {
             categoryId: _selectedCategory!.id,
             title: _titleCtrl.text.trim(),
             cooperationType: _cooperationType,
-            newFile: _newFile,
+            newFileBytes: _newFile?.bytes,
+            newFileName: _newFile?.name,
             description: _descCtrl.text.trim().isEmpty
                 ? null
                 : _descCtrl.text.trim(),
@@ -261,7 +262,7 @@ class _AgreementEditScreenState extends ConsumerState<AgreementEditScreen> {
             ],
 
             AgreementFilePickerCard(
-              file: _newFile,
+              fileName: _newFile?.name,
               onTap: _pickFile,
               label: 'Remplacer le fichier PDF (optionnel)',
             ),

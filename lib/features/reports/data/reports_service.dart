@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:uac_app/core/constants/api_constants.dart';
 import 'package:uac_app/core/http/http_client.dart';
@@ -36,11 +35,10 @@ class ReportsService {
     required int projectId,
     required int year,
     required String description,
-    File? file,
+    List<int>? fileBytes,
+    String? fileName,
   }) async {
-    if (file != null) {
-      final bytes = await file.readAsBytes();
-      final fileName = file.path.split(Platform.pathSeparator).last;
+    if (fileBytes != null && fileName != null) {
       final fields = <String, String>{
         'project': projectId.toString(),
         'year': year.toString(),
@@ -48,7 +46,7 @@ class ReportsService {
       };
       final response = await _client.uploadFile(
         ApiConstants.annualReports,
-        bytes: bytes,
+        bytes: fileBytes,
         fileName: fileName,
         fieldName: 'file',
         fields: fields,

@@ -1,23 +1,21 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:uac_app/core/theme/app_colors.dart';
 
 class AgreementFilePickerCard extends StatelessWidget {
   const AgreementFilePickerCard({
     super.key,
-    required this.file,
+    this.fileName,
     required this.onTap,
     this.label = 'Choisir un fichier PDF',
   });
 
-  final File? file;
+  final String? fileName;
   final VoidCallback onTap;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    final hasFile = file != null;
+    final hasFile = fileName != null && fileName!.isNotEmpty;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -41,9 +39,7 @@ class AgreementFilePickerCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              hasFile
-                  ? file!.path.split(Platform.pathSeparator).last
-                  : label,
+              hasFile ? fileName! : label,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: hasFile ? AppColors.success : AppColors.muted,

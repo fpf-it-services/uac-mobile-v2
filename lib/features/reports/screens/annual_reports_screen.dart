@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -504,7 +503,7 @@ class _CreateReportDialogState extends ConsumerState<_CreateReportDialog> {
   int? _selectedYear;
   List<int> _availableYears = [];
   bool _loadingYears = false;
-  File? _selectedFile;
+  PlatformFile? _selectedFile;
   bool _submitting = false;
 
   Future<void> _onProjectChanged(int? projectId) async {
@@ -546,9 +545,10 @@ class _CreateReportDialogState extends ConsumerState<_CreateReportDialog> {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
+      withData: true,
     );
-    if (result == null || result.files.single.path == null) return;
-    setState(() => _selectedFile = File(result.files.single.path!));
+    if (result == null || result.files.isEmpty) return;
+    setState(() => _selectedFile = result.files.single);
   }
 
   Future<void> _submit() async {
@@ -563,7 +563,8 @@ class _CreateReportDialogState extends ConsumerState<_CreateReportDialog> {
             projectId: _selectedProjectId!,
             year: _selectedYear!,
             description: _descCtrl.text.trim(),
-            file: _selectedFile,
+            fileBytes: _selectedFile?.bytes,
+            fileName: _selectedFile?.name,
           );
       ref.invalidate(reportsProvider);
       if (mounted) {
@@ -704,7 +705,7 @@ class _CreateReportDialogState extends ConsumerState<_CreateReportDialog> {
                   label: Text(
                     _selectedFile == null
                         ? 'Joindre un PDF (optionnel)'
-                        : _selectedFile!.path.split(Platform.pathSeparator).last,
+                        : _selectedFile!.name,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

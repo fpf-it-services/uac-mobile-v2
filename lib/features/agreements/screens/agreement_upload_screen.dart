@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +27,7 @@ class _AgreementUploadScreenState
   final _keywordsCtrl = TextEditingController();
   final _partnersCtrl = TextEditingController();
 
-  File? _selectedFile;
+  PlatformFile? _selectedFile;
   AgreementCategory? _selectedCategory;
   String _cooperationType = 'internationale';
   int? _selectedTypeId;
@@ -65,17 +64,18 @@ class _AgreementUploadScreenState
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
+      withData: true,
     );
-    if (result == null || result.files.single.path == null) return;
-    final file = File(result.files.single.path!);
-    if (await file.length() > 50 * 1024 * 1024) {
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.single;
+    if (file.size > 50 * 1024 * 1024) {
       if (mounted) _snack('Le fichier ne doit pas dépasser 50 MB', error: true);
       return;
     }
     setState(() {
       _selectedFile = file;
       if (_titleCtrl.text.isEmpty) {
-        _titleCtrl.text = result.files.single.name
+        _titleCtrl.text = file.name
             .replaceAll('.pdf', '')
             .replaceAll('_', ' ')
             .replaceAll('-', ' ');
@@ -247,7 +247,8 @@ class _AgreementUploadScreenState
       await ref.read(agreementServiceProvider).uploadAgreement(
             categoryId: _selectedCategory!.id,
             title: _titleCtrl.text.trim(),
-            file: _selectedFile!,
+            fileBytes: _selectedFile!.bytes!,
+            fileName: _selectedFile!.name,
             cooperationType: _cooperationType,
             description: _descCtrl.text.trim().isEmpty
                 ? null
@@ -346,7 +347,7 @@ class _AgreementUploadScreenState
           padding: const EdgeInsets.all(16),
           children: [
             // ── Fichier ──────────────────────────────────────────────────
-            AgreementFilePickerCard(file: _selectedFile, onTap: _pickFile),
+            AgreementFilePickerCard(fileName: _selectedFile?.name, onTap: _pickFile),
             const SizedBox(height: 20),
 
             // ── Type de coopération ──────────────────────────────────────

@@ -6,8 +6,8 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -30,13 +30,15 @@ void _mockPackageInfo({String buildNumber = _installedBuild}) {
   );
 }
 
-/// Clé de plateforme que le service interroge sur la machine de test.
-String get _platformKey {
-  if (Platform.isAndroid) return 'android';
-  if (Platform.isWindows) return 'windows';
-  if (Platform.isLinux) return 'linux';
-  return 'unsupported';
-}
+/// Clé de plateforme que le service interroge. Le service s'appuie sur
+/// `defaultTargetPlatform` (et non `dart:io`, indisponible sur le Web) : sous
+/// `flutter test` il vaut « android » quelle que soit la machine hôte.
+String get _platformKey => switch (defaultTargetPlatform) {
+      TargetPlatform.android => 'android',
+      TargetPlatform.windows => 'windows',
+      TargetPlatform.linux => 'linux',
+      _ => 'unsupported',
+    };
 
 http.Client _clientReturning(
   Map<String, dynamic> body, {
