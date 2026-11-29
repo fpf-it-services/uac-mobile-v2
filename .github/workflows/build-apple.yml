@@ -1,0 +1,94 @@
+name: Build Apple Platforms (macOS & iOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_target:
+        description: 'Cible de compilation'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - macos
+          - ios
+  push:
+    branches:
+      - main
+    paths:
+      - 'lib/**'
+      - 'macos/**'
+      - 'ios/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/build-apple.yml'
+
+jobs:
+  build-macos:
+    name: Build macOS Application (.app & .zip)
+    if: inputs.build_target == 'all' || inputs.build_target == 'macos' || github.event_name == 'push'
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build macOS App
+        run: flutter build macos --release
+
+      - name: Package macOS App
+        run: |
+          cd build/macos/Build/Products/Release
+          APP_NAME=$(find . -maxdepth 1 -name "*.app" -exec basename {} \;)
+          echo "Application trouvée : $APP_NAME"
+          zip -r -y "UAC-PartnerHub-macOS.zip" "$APP_NAME"
+          ls -lh UAC-PartnerHub-macOS.zip
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UAC-PartnerHub-macOS
+          path: build/macos/Build/Products/Release/UAC-PartnerHub-macOS.zip
+          retention-days: 30
+
+  build-ios:
+    name: Build iOS Application (.ipa)
+    if: inputs.build_target == 'all' || inputs.build_target == 'ios' || github.event_name == 'push'
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS App
+        run: flutter build ios --release --no-codesign
+
+      - name: Package IPA
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -r Runner.app Payload/
+          zip -r -y UAC-PartnerHub-iOS.ipa Payload
+          ls -lh UAC-PartnerHub-iOS.ipa
+
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UAC-PartnerHub-iOS
+          path: build/ios/iphoneos/UAC-PartnerHub-iOS.ipa
+          retention-days: 30
