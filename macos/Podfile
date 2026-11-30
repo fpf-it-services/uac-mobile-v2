@@ -42,6 +42,9 @@ target 'Runner' do
         config.build_settings['GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS'] = 'NO'
         config.build_settings['SWIFT_SUPPRESS_WARNINGS'] = 'YES'
         config.build_settings['CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS'] = 'NO'
+        config.build_settings['WARNING_CFLAGS'] = ['$(inherited)', '-Wno-deprecated-declarations']
+        config.build_settings['OTHER_LDFLAGS'] ||= ['$(inherited)']
+        config.build_settings['OTHER_LDFLAGS'] << '-Wl,-w'
       end
     end
   end
