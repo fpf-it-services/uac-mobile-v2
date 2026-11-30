@@ -9,10 +9,11 @@ Future<void> initLocalNotifications() async {
     await localNotifier.setup(appName: 'UAC PartnerHub');
     return;
   }
-  if (!_isMobileSupported) return;
+  if (!_isDesktopOrMobile) return;
   const settings = InitializationSettings(
     android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     iOS: DarwinInitializationSettings(),
+    macOS: DarwinInitializationSettings(),
   );
   await _plugin.initialize(settings);
 }
@@ -26,7 +27,7 @@ Future<void> showLocalNotification({
     await localNotifier.notify(notification);
     return;
   }
-  if (!_isMobileSupported) return;
+  if (!_isDesktopOrMobile) return;
   const details = NotificationDetails(
     android: AndroidNotificationDetails(
       'uac_notifications',
@@ -35,6 +36,7 @@ Future<void> showLocalNotification({
       priority: Priority.high,
     ),
     iOS: DarwinNotificationDetails(),
+    macOS: DarwinNotificationDetails(),
   );
   await _plugin.show(
     DateTime.now().millisecondsSinceEpoch % 100000,
@@ -44,6 +46,7 @@ Future<void> showLocalNotification({
   );
 }
 
-bool get _isMobileSupported =>
+bool get _isDesktopOrMobile =>
     defaultTargetPlatform == TargetPlatform.android ||
-    defaultTargetPlatform == TargetPlatform.iOS;
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.macOS;
